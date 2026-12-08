@@ -69,7 +69,7 @@ export async function start(section, off) {
   const labels = guide.querySelector(".guide-labels");
   const marks = [...guide.querySelectorAll(".guide-marks button")];
   const steps = [...guide.querySelectorAll(".guide-steps li")];
-  const badge = guide.querySelector("[data-guide-badge]");
+  const badges = guide.querySelectorAll("[data-guide-badge]");
 
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "low-power" });
   canvas.addEventListener("webglcontextlost", off);
@@ -375,7 +375,7 @@ export async function start(section, off) {
       shownStep = step;
       steps.forEach((li, i) => li.classList.toggle("is-active", i === step));
       marks.forEach((b, i) => (i === step ? b.setAttribute("aria-current", "step") : b.removeAttribute("aria-current")));
-      if (badge) badge.tabIndex = step === STEPS - 1 ? 0 : -1;
+      badges.forEach((b) => (b.tabIndex = step === STEPS - 1 ? 0 : -1));
     }
     const labelsOn = ease(s, 1.3, 1.5) * (1 - ease(s, 1.9, 2.05));
     labels.style.opacity = labelsOn;

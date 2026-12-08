@@ -241,7 +241,7 @@ p { margin: 0; }
 .guide-steps li.is-active { opacity: 1; pointer-events: auto; }
 .guide-steps h3 { font-size: 21px; line-height: 1.4; margin-bottom: 4px; }
 .guide-steps p { color: var(--text-2); font-size: 15px; line-height: 1.7; }
-.guide-steps .badge { margin-top: 12px; }
+.guide-steps .badge { margin: 12px 12px 0 0; }
 .guide-labels { position: absolute; inset: 0; pointer-events: none; font-size: 13px; line-height: 1.5; color: var(--text-2); }
 .guide-labels span { position: absolute; top: 0; left: 0; }
 .guide-labels .older { text-align: right; }
