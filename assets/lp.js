@@ -24,19 +24,19 @@
     if (lose) lose.loseContext();
   } catch (e) { return; }
 
-  // The static tape and steps stay until the stage is ready; .guide already holds the rest of the height, so the swap moves nothing.
-  var before = section.querySelector(".tape").previousElementSibling, steps = section.querySelector(".steps");
-  var reserve = function () {
-    if (section.classList.contains("guide-ready")) return;
-    section.style.setProperty("--guide-static", steps.offsetTop + steps.offsetHeight - before.offsetTop - before.offsetHeight + "px");
+  // The static tape and steps stay until the stage is ready, and nothing is reserved meanwhile, so a slow load shows no blank space.
+  // The swap (and a later fallback) changes the section's height; a reader already below it keeps their place.
+  var next = section.nextElementSibling;
+  var keepPlace = function (change) {
+    var past = next && section.getBoundingClientRect().bottom <= 0, top = past ? next.getBoundingClientRect().top : 0;
+    change();
+    if (past) window.scrollBy(0, next.getBoundingClientRect().top - top);
   };
-  reserve();
-  window.addEventListener("resize", reserve, { passive: true });
   section.classList.add("guide-on");
 
   var stage = null;
   var off = function () {
-    section.classList.remove("guide-on", "guide-ready");
+    keepPlace(function () { section.classList.remove("guide-on", "guide-ready"); });
     if (stage) stage.stop();
     stage = null;
   };
@@ -50,7 +50,7 @@
       import("./guide.js").then(function (m) { return m.start(section, off); }).then(function (started) {
         if (!started) return;
         stage = started;
-        section.classList.add("guide-ready");
+        keepPlace(function () { section.classList.add("guide-ready"); });
       }).catch(off);
     }, { rootMargin: "800px 0px" });
     seen.observe(section);
