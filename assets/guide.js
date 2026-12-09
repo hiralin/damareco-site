@@ -437,8 +437,10 @@ export async function start(section, off) {
   // Out of sight there is nothing to catch up on.
   const seen = new IntersectionObserver((entries) => { onscreen = entries[0].isIntersecting; if (!onscreen) shown = target; schedule(); });
   seen.observe(guide);
-  const sized = new ResizeObserver(() => { if (!live()) return; resize(); onScroll(); schedule(); });
+  // The guide has no height until lp.js shows it, and a resize moves every step: jump to the scroll position instead of playing up to it.
+  const sized = new ResizeObserver(() => { if (!live()) return; resize(); shown = target = read(); render(shown / STEPS); });
   sized.observe(stage);
+  sized.observe(guide);
 
   marks.forEach((button, i) => button.addEventListener("click", () => {
     const top = guide.getBoundingClientRect().top + scrollY;

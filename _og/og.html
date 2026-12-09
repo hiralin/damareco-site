@@ -1,0 +1,41 @@
+<!doctype html>
+<!-- Source of assets/img/og-{ja,en}.jpg (1200x630). Rebuild steps are in README.md. The site has .nojekyll, so this page is served too: noindex keeps it out of search. -->
+<html lang="ja"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="color-scheme" content="light">
+<style>
+  :root { --mist: #F3F5F7; --ink: #1C1F24; --ink-2: #5B636D; --rec: #FF3B40; --phone-edge: #C4CBD3;
+    --font: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif; }
+  * { margin: 0; box-sizing: border-box; }
+  html, body { width: 1200px; height: 630px; overflow: hidden; }
+  body { position: relative; background: var(--mist); color: var(--ink); font-family: var(--font); }
+  .corner { position: absolute; width: 56px; height: 56px; border: 4px solid var(--ink); }
+  .tl { left: 36px; top: 36px; border-right: 0; border-bottom: 0; border-top-left-radius: 8px; }
+  .tr { right: 36px; top: 36px; border-left: 0; border-bottom: 0; border-top-right-radius: 8px; }
+  .bl { left: 36px; bottom: 36px; border-right: 0; border-top: 0; border-bottom-left-radius: 8px; }
+  .br { right: 36px; bottom: 36px; border-left: 0; border-top: 0; border-bottom-right-radius: 8px; }
+  .rec { position: absolute; left: 96px; top: 114px; display: flex; align-items: center; gap: 10px; font: 600 22px/1 var(--font); letter-spacing: .04em; color: var(--ink-2); }
+  .rec::before { content: ""; width: 13px; height: 13px; border-radius: 50%; background: var(--rec); }
+  h1 { position: absolute; left: 94px; top: 160px; font-size: 74px; line-height: 1.12; font-weight: 800; letter-spacing: .01em; }
+  :lang(en) h1 { font-size: 70px; letter-spacing: 0; }
+  .sub { position: absolute; left: 97px; top: 342px; font-size: 27px; color: var(--ink-2); }
+  .brand { position: absolute; left: 96px; top: 494px; display: flex; align-items: center; gap: 14px; font: 700 33px/1 var(--font); }
+  .brand img { width: 50px; height: 50px; }
+  .phone { position: absolute; width: 204px; padding: 8px; border-radius: 34px; background: #08090B; box-shadow: 0 0 0 1.5px var(--phone-edge), 0 24px 48px rgba(22,25,29,.22); }
+  .phone img { display: block; width: 188px; height: 408px; border-radius: 27px; }
+  .a { left: 798px; top: 78px; z-index: 1; }
+  .b { left: 944px; top: 126px; }
+</style></head>
+<body>
+<i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+<p class="rec">REC 18:42</p>
+<h1 data-ja="けん玉撮影を<br>ミニマルに。" data-en="Kendama filming,<br>made minimal."></h1>
+<p class="sub" data-ja="けん玉の練習を撮るカメラアプリ" data-en="A camera app for kendama practice"></p>
+<p class="brand"><img src="../favicon.svg" alt=""><span data-ja="ダマレコ" data-en="DAMARECO"></span></p>
+<div class="phone a"><img data-screen="01-longrecord" alt=""></div>
+<div class="phone b"><img data-screen="02-successscene" alt=""></div>
+<script>
+  const lang = new URLSearchParams(location.search).get("lang") === "en" ? "en" : "ja";
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-ja]").forEach((el) => { el.innerHTML = el.dataset[lang]; });
+  document.querySelectorAll("[data-screen]").forEach((img) => { img.src = `../assets/img/screens/${lang}/${img.dataset.screen}-720.webp`; });
+</script>
+</body></html>

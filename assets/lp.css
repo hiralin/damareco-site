@@ -226,6 +226,8 @@ p { margin: 0; }
 .guide { display: none; }
 #how.guide-ready .tape, #how.guide-ready .steps { display: none; }
 #how.guide-on .guide { display: block; width: 100vw; height: calc(400vh - var(--guide-static, 0px)); height: calc(400svh - var(--guide-static, 0px)); margin: 24px calc(50% - 50vw) 0; }
+/* While the stage loads, the static steps stay on screen over the reserved height instead of leaving it blank. lp.js sets the top so a list taller than the screen still shows its end. */
+#how.guide-on:not(.guide-ready) .steps { position: sticky; top: var(--steps-top, 24px); }
 #how.guide-ready .guide { height: 400vh; height: 400svh; }
 #how:not(.guide-ready) .guide-stage { visibility: hidden; }
 .guide-stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }

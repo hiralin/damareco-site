@@ -24,19 +24,32 @@
     if (lose) lose.loseContext();
   } catch (e) { return; }
 
-  // The static tape and steps stay until the stage is ready; .guide already holds the rest of the height, so the swap moves nothing.
-  var before = section.querySelector(".tape").previousElementSibling, steps = section.querySelector(".steps");
+  // The static tape and steps stay until the stage is ready; .guide already holds the rest of the height, so the swap moves nothing
+  // and in-page links below land where they aim. Meanwhile the steps stick on screen (lp.css) so the reserved height is not blank.
+  var tape = section.querySelector(".tape"), before = tape.previousElementSibling, steps = section.querySelector(".steps");
   var reserve = function () {
     if (section.classList.contains("guide-ready")) return;
-    section.style.setProperty("--guide-static", steps.offsetTop + steps.offsetHeight - before.offsetTop - before.offsetHeight + "px");
+    // Measured from the tape, because a stuck .steps reports where it is drawn, not where it sits.
+    var bottom = tape.offsetTop + tape.offsetHeight + parseFloat(getComputedStyle(steps).marginTop) + steps.offsetHeight;
+    section.style.setProperty("--guide-static", bottom - before.offsetTop - before.offsetHeight + "px");
+    // Centered when the list fits the screen; otherwise its end stays 24px above the bottom edge.
+    var room = window.innerHeight - steps.offsetHeight;
+    section.style.setProperty("--steps-top", (room >= 48 ? room / 2 : room - 24) + "px");
   };
   reserve();
   window.addEventListener("resize", reserve, { passive: true });
+  // A fallback removes the reserved height; a reader already below the section keeps their place.
+  var next = section.nextElementSibling;
+  var keepPlace = function (change) {
+    var past = next && section.getBoundingClientRect().bottom <= 0, top = past ? next.getBoundingClientRect().top : 0;
+    change();
+    if (past) window.scrollBy(0, next.getBoundingClientRect().top - top);
+  };
   section.classList.add("guide-on");
 
   var stage = null;
   var off = function () {
-    section.classList.remove("guide-on", "guide-ready");
+    keepPlace(function () { section.classList.remove("guide-on", "guide-ready"); });
     if (stage) stage.stop();
     stage = null;
   };

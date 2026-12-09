@@ -9,8 +9,8 @@
 | `support.html` / `privacy.html` | サポート、プライバシーポリシー（アプリとApp Storeからリンク） |
 | `assets/lp.css`, `assets/lp.js` | LPの見た目と、ヒーローのRECの時計 |
 | `assets/guide.js`, `assets/vendor/three/` | しくみの節の3Dの案内（three.js）。WebGLやreduced-motionの条件を満たさないときは、HTMLの図と手順のまま |
-| `assets/img/screens/{ja,en}/` | アプリの実画面（6.0.0のApp Store画像と同じキャプチャ。01・03〜06は2026-12-09に7.2.0のストア画像のキャプチャ〔repo `hiralin/damareco` の `DamaRecorder/AppStore/store-20261110/native/`〕へ差し替えた。02と07は6.0.0のまま）。360px・720pxのWebP |
-| `assets/img/og-{ja,en}.jpg` | SNSで共有したときの画像（1200×630） |
+| `assets/img/screens/{ja,en}/` | アプリの実画面（6.0.0のApp Store画像と同じキャプチャ。01・03〜06は2026-12-09に7.2.0のストア画像のキャプチャ〔repo `hiralin/damareco` の `DamaRecorder/AppStore/store-20261110/native/`〕へ差し替えた。02（確認画面）と07（履歴）は2026-12-10に、同じ試験 `ScreenshotCaptureUITests` の添付 `richstore__<言語>__02-save`・`03-history` から差し替えた）。360px・720pxのWebP |
+| `assets/img/og-{ja,en}.jpg` | SNSで共有したときの画像（1200×630）。原本は `_og/og.html`（`.nojekyll` があるので公開はされるが、noindex）。画面は `assets/img/screens/` の01と02をそのまま使うので、画面を差し替えたら「OGPの作り直し」の手順で作り直す |
 | `CNAME` | 独自ドメイン。消すと公開先が外れます |
 
 ## 更新の流れ
@@ -20,3 +20,16 @@
 3. Pull Requestを作り、`main` にマージすると1〜2分で公開されます。
 
 LPの文言は、公開中のアプリで成り立つことだけを書きます。新しい機能はApp Storeで配布されてから載せ、日本語と英語の両方を直してください。色はブランドのトークン（`assets/lp.css` の先頭）だけを使い、赤 `#FF3B40` は録画の点とけん玉の玉にだけ使います。
+
+## OGPの作り直し
+
+「更新の流れ」の2のサーバーを動かしたまま、`_og/og.html` をヘッドレスのChromeで撮ってJPEGにします。撮った画像は開いて見てから commit してください。
+
+```sh
+C="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+for l in ja en; do
+  "$C" --headless=new --hide-scrollbars --force-device-scale-factor=1 --window-size=1200,630 \
+    --virtual-time-budget=3000 --screenshot=/tmp/og-$l.png "http://127.0.0.1:8000/_og/og.html?lang=$l"
+  sips -s format jpeg -s formatOptions 85 /tmp/og-$l.png --out assets/img/og-$l.jpg
+done
+```
