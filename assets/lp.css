@@ -225,8 +225,8 @@ p { margin: 0; }
 /* How it works, three.js guide. assets/lp.js sets .guide-on to reserve the height and .guide-ready once the stage can replace .tape and .steps. */
 .guide { display: none; }
 #how.guide-ready .tape, #how.guide-ready .steps { display: none; }
-#how.guide-on .guide { display: block; width: 100vw; height: calc(640vh - var(--guide-static, 0px)); height: calc(640svh - var(--guide-static, 0px)); margin: 24px calc(50% - 50vw) 0; }
-#how.guide-ready .guide { height: 640vh; height: 640svh; }
+#how.guide-on .guide { display: block; width: 100vw; height: calc(400vh - var(--guide-static, 0px)); height: calc(400svh - var(--guide-static, 0px)); margin: 24px calc(50% - 50vw) 0; }
+#how.guide-ready .guide { height: 400vh; height: 400svh; }
 #how:not(.guide-ready) .guide-stage { visibility: hidden; }
 .guide-stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
 .guide-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }

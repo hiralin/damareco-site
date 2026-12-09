@@ -11,10 +11,11 @@ const ramp = (s, a, b) => clamp((s - a) / (b - a));
 const ease = (s, a, b) => { const t = ramp(s, a, b); return t * t * (3 - 2 * t); };
 
 // Real screens. Positions are fractions of the screen image.
-const IMAGES = { rec: "01-longrecord", pick: "02-successscene", frame: "03-composition", band: "04-recordindicator", look: "05-filter", logo: "06-logoshare", history: "07-storage" };
-const AT = { button: [.4993, .9131], dot: [.44, .093], pill: [.4975, .093], pencil: [.915, .725], thumb: [.266, .8], confirm: [.5, .926], logo: [.503, .854], save: [.495, .929], pinch: [.5, .4] };
-const CUTS = [[START, START + .08, "band"], [3.02, 3.1, "pick"], [4.1, 4.18, "frame"], [4.42, 4.48, "look"], [4.68, 4.74, "frame"], [4.82, 4.88, "logo"], [5.5, 5.58, "history"]];
-const TAPS = [[START, "button"], [STOP, "button"], [4.38, "pencil"], [4.56, "thumb"], [4.66, "confirm"], [4.8, "logo"], [5.06, "save"]];
+const IMAGES = { rec: "01-longrecord", band: "04-recordindicator", confirm: "03-composition", history: "07-storage" };
+const AT = { button: [.4993, .9131], dot: [.44, .093], pill: [.4975, .093], save: [.495, .929] };
+const CROP = [.1153, .1272, .8847, .699]; // The confirm screen's picture above its ruler: left, top, right, bottom.
+const CUTS = [[START, START + .08, "band"], [3.02, 3.1, "confirm"], [5.5, 5.58, "history"]];
+const TAPS = [[START, "button"], [STOP, "button"], [5.06, "save"]];
 
 const PHONE_H = 2.6, PHONE_W = PHONE_H * 1320 / 2868, SCREEN_W = PHONE_W * .952, SCREEN_H = SCREEN_W * 1565 / 720;
 const R_BUTTON = SCREEN_W * .06, R_DOT = SCREEN_W * .019; // The record button's red circle is 54pt of a 450pt wide screen.
@@ -120,6 +121,14 @@ export async function start(section, off) {
   patch.position.copy(onScreen(...AT.button, .043));
   patch.renderOrder = 3;
   inner.add(patch);
+
+  // Step 5, the framing: the confirm screen's picture is drawn again on top, zoomed by a pinch and moved by a drag.
+  const cropW = CROP[2] - CROP[0], cropH = CROP[3] - CROP[1];
+  const cropTex = screens.confirm.material.map.clone();
+  const crop = new THREE.Mesh(new THREE.PlaneGeometry(cropW * SCREEN_W, cropH * SCREEN_H), new THREE.MeshBasicMaterial({ map: cropTex, transparent: true, depthWrite: false, toneMapped: false }));
+  crop.position.copy(onScreen((CROP[0] + CROP[2]) / 2, (CROP[1] + CROP[3]) / 2, .042));
+  crop.renderOrder = 3;
+  inner.add(crop);
 
   // The clock over the screenshot's timer pill.
   const clockCanvas = document.createElement("canvas");
@@ -273,6 +282,13 @@ export async function start(section, off) {
     patch.visible = s < START + .08;
     patch.material.opacity = 1 - ease(s, START, START + .08);
 
+    // Framing.
+    const zoom = lerp(1, 1.35, ease(s, 4.14, 4.46)), pan = ease(s, 4.6, 4.88);
+    crop.visible = s > 4.1 && s < 5.58;
+    crop.material.opacity = 1 - ease(s, 5.5, 5.58);
+    cropTex.repeat.set(cropW / zoom, cropH / zoom);
+    cropTex.offset.set(CROP[0] + cropW * ((1 - 1 / zoom) / 2 - .06 * pan), 1 - CROP[3] + cropH * ((1 - 1 / zoom) / 2 + .1 * pan));
+
     // Clock: past 3 minutes the kept tape stays the same length.
     const clockOn = s < 3.22;
     clock.visible = clockOn;
@@ -345,26 +361,27 @@ export async function start(section, off) {
     trim.left.position.set(xL, L.pickY, .47); trim.left.scale.set(.06, fh, 1);
     trim.right.position.set(xR, L.pickY, .47); trim.right.scale.set(.06, fh, 1);
 
-    // Touch marks.
+    // Touch marks. The drag moves the picture by the same distance as the finger.
     let tap = null;
     for (const [at, target] of TAPS) if (s > at - .08 && s < at + .1) tap = [at, target];
+    showTouch(touches[1], v3, 0);
     if (tap) {
       const [at, target] = tap;
       showTouch(touches[0], world(...AT[target], .1), ease(s, at - .08, at - .03) * (1 - ease(s, at + .02, at + .1)), 1 + ramp(s, at, at + .1) * .7);
-      showTouch(touches[1], v3, 0);
-    } else if (s > 4.05 && s < 4.36) {
-      const sep = lerp(.09, .22, ease(s, 4.12, 4.33)), op = ease(s, 4.05, 4.1) * (1 - ease(s, 4.31, 4.36));
-      showTouch(touches[0], world(AT.pinch[0] - sep, AT.pinch[1] + sep * .46, .1), op);
-      showTouch(touches[1], world(AT.pinch[0] + sep, AT.pinch[1] - sep * .46, .1), op);
+    } else if (s > 4.06 && s < 4.54) {
+      const sep = lerp(.08, .2, ease(s, 4.14, 4.46)), op = ease(s, 4.06, 4.12) * (1 - ease(s, 4.48, 4.54));
+      showTouch(touches[0], world(.5 - sep, .4 + sep * .46, .1), op);
+      showTouch(touches[1], world(.5 + sep, .4 - sep * .46, .1), op);
+    } else if (s >= 4.54 && s < 4.96) {
+      const op = ease(s, 4.54, 4.6) * (1 - ease(s, 4.9, 4.96));
+      showTouch(touches[0], world(.47 + .06 * zoom * cropW * pan, .38 + .1 * zoom * cropH * pan, .1), op);
     } else if (s > 3.46 && s < 3.96) {
       const left = s < 3.72, x = left ? xL : xR;
       const op = left ? ease(s, 3.46, 3.5) * (1 - ease(s, 3.68, 3.72)) : ease(s, 3.72, 3.76) * (1 - ease(s, 3.92, 3.96));
       showTouch(touches[0], new THREE.Vector3(x, L.pickY, .5), op);
       touches[0].quaternion.identity();
-      showTouch(touches[1], v3, 0);
     } else {
       showTouch(touches[0], v3, 0);
-      showTouch(touches[1], v3, 0);
     }
 
     renderer.render(scene, camera);
@@ -390,38 +407,48 @@ export async function start(section, off) {
     }
   }
 
-  // Scroll driver.
-  let target = 0, shown = 0, frame = 0, last = 0, onscreen = true;
+  // Scroll driver, in step units. Continuous motion follows the scroll. Inside ZONES (taps and screen changes) the stage plays at a fixed pace once the scroll reaches them, and RATE caps the rest, so a fast flick still shows each step.
+  const ZONES = [[.34, .58], [2.72, 2.9], [5, 5.6]];
+  const RATE = 3, ZONE_RATE = 1, FRAMING_RATE = 1; // Steps per second. Step 5, the framing, is held to a slower pace so the pinch and the drag can be followed.
+  let target = 0, shown = 0, frame = 0, last = 0, onscreen = true, direct = false;
   const read = () => {
     const box = guide.getBoundingClientRect();
-    return clamp(-box.top / Math.max(1, box.height - stage.offsetHeight));
+    const s = clamp(-box.top / Math.max(1, box.height - stage.offsetHeight)) * STEPS;
+    const zone = ZONES.find(([a, b]) => s > a && s < b);
+    return zone ? zone[1] : s;
   };
   const tick = (now) => {
     frame = 0;
-    const gap = target - shown, dt = Math.min(50, now - last || 16);
+    const gap = target - shown, far = Math.abs(gap), dt = Math.min(50, now - last || 16);
     last = now;
-    shown = Math.abs(gap) < .0003 ? target : shown + gap * (1 - Math.exp(-dt / 70));
-    render(shown);
+    const slow = !direct && ZONES.some(([a, b]) => (gap > 0 ? shown >= a && shown < b : shown > a && shown <= b));
+    const follow = far * (1 - Math.exp(-dt / 70));
+    const move = slow ? ZONE_RATE * dt / 1000 : direct ? follow : Math.min(follow, (shown >= 4 && shown < 5 ? FRAMING_RATE : RATE) * dt / 1000);
+    shown = far < .002 || far <= move ? target : shown + Math.sign(gap) * move;
+    render(shown / STEPS);
     if (shown !== target) schedule();
+    else direct = false;
   };
   const schedule = () => { if (!frame && onscreen && !document.hidden && live()) frame = requestAnimationFrame(tick); };
   const onScroll = () => { target = read(); schedule(); };
 
   addEventListener("scroll", onScroll, { passive: true });
   document.addEventListener("visibilitychange", schedule);
-  const seen = new IntersectionObserver((entries) => { onscreen = entries[0].isIntersecting; schedule(); });
+  // Out of sight there is nothing to catch up on.
+  const seen = new IntersectionObserver((entries) => { onscreen = entries[0].isIntersecting; if (!onscreen) shown = target; schedule(); });
   seen.observe(guide);
   const sized = new ResizeObserver(() => { if (!live()) return; resize(); onScroll(); schedule(); });
   sized.observe(stage);
 
   marks.forEach((button, i) => button.addEventListener("click", () => {
     const top = guide.getBoundingClientRect().top + scrollY;
+    direct = true; // A jump by its mark follows the scroll without the pacing.
     scrollTo({ top: top + (guide.offsetHeight - stage.offsetHeight) * (i + .86) / STEPS });
   }));
 
   resize();
   shown = target = read();
-  render(shown);
+  render(shown / STEPS);
 
   const stop = () => {
     cancelAnimationFrame(frame);
