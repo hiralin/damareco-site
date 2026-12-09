@@ -24,8 +24,21 @@
     if (lose) lose.loseContext();
   } catch (e) { return; }
 
-  // The static tape and steps stay until the stage is ready, and nothing is reserved meanwhile, so a slow load shows no blank space.
-  // The swap (and a later fallback) changes the section's height; a reader already below it keeps their place.
+  // The static tape and steps stay until the stage is ready; .guide already holds the rest of the height, so the swap moves nothing
+  // and in-page links below land where they aim. Meanwhile the steps stick on screen (lp.css) so the reserved height is not blank.
+  var tape = section.querySelector(".tape"), before = tape.previousElementSibling, steps = section.querySelector(".steps");
+  var reserve = function () {
+    if (section.classList.contains("guide-ready")) return;
+    // Measured from the tape, because a stuck .steps reports where it is drawn, not where it sits.
+    var bottom = tape.offsetTop + tape.offsetHeight + parseFloat(getComputedStyle(steps).marginTop) + steps.offsetHeight;
+    section.style.setProperty("--guide-static", bottom - before.offsetTop - before.offsetHeight + "px");
+    // Centered when the list fits the screen; otherwise its end stays 24px above the bottom edge.
+    var room = window.innerHeight - steps.offsetHeight;
+    section.style.setProperty("--steps-top", (room >= 48 ? room / 2 : room - 24) + "px");
+  };
+  reserve();
+  window.addEventListener("resize", reserve, { passive: true });
+  // A fallback removes the reserved height; a reader already below the section keeps their place.
   var next = section.nextElementSibling;
   var keepPlace = function (change) {
     var past = next && section.getBoundingClientRect().bottom <= 0, top = past ? next.getBoundingClientRect().top : 0;
@@ -50,7 +63,7 @@
       import("./guide.js").then(function (m) { return m.start(section, off); }).then(function (started) {
         if (!started) return;
         stage = started;
-        keepPlace(function () { section.classList.add("guide-ready"); });
+        section.classList.add("guide-ready");
       }).catch(off);
     }, { rootMargin: "800px 0px" });
     seen.observe(section);

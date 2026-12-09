@@ -222,13 +222,13 @@ p { margin: 0; }
 .closing .cta { justify-content: center; }
 
 /* Footer */
-/* How it works, three.js guide. assets/lp.js sets .guide-on while the stage loads (no height, so nothing blank shows) and .guide-ready once it replaces .tape and .steps. */
+/* How it works, three.js guide. assets/lp.js sets .guide-on to reserve the height and .guide-ready once the stage can replace .tape and .steps. */
 .guide { display: none; }
 #how.guide-ready .tape, #how.guide-ready .steps { display: none; }
-/* While loading, the stage keeps its own size for guide.js to measure but takes no room. */
-#how.guide-on .guide { display: block; width: 100vw; height: 0; overflow: hidden; margin: 0 calc(50% - 50vw); }
-/* overflow must be visible again here, or .guide-stage stops being sticky. */
-#how.guide-ready .guide { height: 400vh; height: 400svh; overflow: visible; margin-top: 24px; }
+#how.guide-on .guide { display: block; width: 100vw; height: calc(400vh - var(--guide-static, 0px)); height: calc(400svh - var(--guide-static, 0px)); margin: 24px calc(50% - 50vw) 0; }
+/* While the stage loads, the static steps stay on screen over the reserved height instead of leaving it blank. lp.js sets the top so a list taller than the screen still shows its end. */
+#how.guide-on:not(.guide-ready) .steps { position: sticky; top: var(--steps-top, 24px); }
+#how.guide-ready .guide { height: 400vh; height: 400svh; }
 #how:not(.guide-ready) .guide-stage { visibility: hidden; }
 .guide-stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
 .guide-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
