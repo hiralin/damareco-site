@@ -11,10 +11,11 @@ const ramp = (s, a, b) => clamp((s - a) / (b - a));
 const ease = (s, a, b) => { const t = ramp(s, a, b); return t * t * (3 - 2 * t); };
 
 // Real screens. Positions are fractions of the screen image.
-const IMAGES = { rec: "01-longrecord", pick: "02-successscene", frame: "03-composition", band: "04-recordindicator", look: "05-filter", logo: "06-logoshare", history: "07-storage" };
-const AT = { button: [.4993, .9131], dot: [.44, .093], pill: [.4975, .093], pencil: [.915, .725], thumb: [.266, .8], confirm: [.5, .926], logo: [.503, .854], save: [.495, .929], pinch: [.5, .4] };
-const CUTS = [[START, START + .08, "band"], [3.02, 3.1, "pick"], [4.1, 4.18, "frame"], [4.42, 4.48, "look"], [4.68, 4.74, "frame"], [4.82, 4.88, "logo"], [5.5, 5.58, "history"]];
-const TAPS = [[START, "button"], [STOP, "button"], [4.38, "pencil"], [4.56, "thumb"], [4.66, "confirm"], [4.8, "logo"], [5.06, "save"]];
+const IMAGES = { rec: "01-longrecord", band: "04-recordindicator", confirm: "03-composition", look: "05-filter", history: "07-storage" };
+const AT = { button: [.4993, .9131], dot: [.44, .093], pill: [.4975, .093], effects: [.891, .721], save: [.495, .929] };
+// Step 5 shows one thing, the looks: the screen opens on a tap and gives way to the confirm screen before the save.
+const CUTS = [[START, START + .08, "band"], [3.02, 3.1, "confirm"], [4.12, 4.2, "look"], [4.92, 5, "confirm"], [5.5, 5.58, "history"]];
+const TAPS = [[START, "button"], [STOP, "button"], [4.1, "effects"], [5.06, "save"]];
 
 const PHONE_H = 2.6, PHONE_W = PHONE_H * 1320 / 2868, SCREEN_W = PHONE_W * .952, SCREEN_H = SCREEN_W * 1565 / 720;
 const R_BUTTON = SCREEN_W * .06, R_DOT = SCREEN_W * .019; // The record button's red circle is 54pt of a 450pt wide screen.
@@ -206,7 +207,7 @@ export async function start(section, off) {
     scene.add(m);
     return m;
   };
-  const touches = [touch(), touch()];
+  const finger = touch();
   const showTouch = (m, point, opacity, size = 1) => {
     m.visible = opacity > .01;
     m.position.copy(point);
@@ -350,21 +351,14 @@ export async function start(section, off) {
     for (const [at, target] of TAPS) if (s > at - .08 && s < at + .1) tap = [at, target];
     if (tap) {
       const [at, target] = tap;
-      showTouch(touches[0], world(...AT[target], .1), ease(s, at - .08, at - .03) * (1 - ease(s, at + .02, at + .1)), 1 + ramp(s, at, at + .1) * .7);
-      showTouch(touches[1], v3, 0);
-    } else if (s > 4.05 && s < 4.36) {
-      const sep = lerp(.09, .22, ease(s, 4.12, 4.33)), op = ease(s, 4.05, 4.1) * (1 - ease(s, 4.31, 4.36));
-      showTouch(touches[0], world(AT.pinch[0] - sep, AT.pinch[1] + sep * .46, .1), op);
-      showTouch(touches[1], world(AT.pinch[0] + sep, AT.pinch[1] - sep * .46, .1), op);
+      showTouch(finger, world(...AT[target], .1), ease(s, at - .08, at - .03) * (1 - ease(s, at + .02, at + .1)), 1 + ramp(s, at, at + .1) * .7);
     } else if (s > 3.46 && s < 3.96) {
       const left = s < 3.72, x = left ? xL : xR;
       const op = left ? ease(s, 3.46, 3.5) * (1 - ease(s, 3.68, 3.72)) : ease(s, 3.72, 3.76) * (1 - ease(s, 3.92, 3.96));
-      showTouch(touches[0], new THREE.Vector3(x, L.pickY, .5), op);
-      touches[0].quaternion.identity();
-      showTouch(touches[1], v3, 0);
+      showTouch(finger, new THREE.Vector3(x, L.pickY, .5), op);
+      finger.quaternion.identity();
     } else {
-      showTouch(touches[0], v3, 0);
-      showTouch(touches[1], v3, 0);
+      showTouch(finger, v3, 0);
     }
 
     renderer.render(scene, camera);
@@ -391,7 +385,7 @@ export async function start(section, off) {
   }
 
   // Scroll driver, in step units. Continuous motion follows the scroll. Inside ZONES (taps and screen changes) the stage plays at a fixed pace once the scroll reaches them, and RATE caps the rest, so a fast flick still shows each step.
-  const ZONES = [[.34, .58], [2.72, 2.9], [4.05, 4.9], [5, 5.6]];
+  const ZONES = [[.34, .58], [2.72, 2.9], [4.02, 4.2], [5, 5.6]];
   const RATE = 3, ZONE_RATE = 1; // Steps per second: a full run takes 3 s, so scrolling the 3 screens at an ordinary pace stays in step.
   let target = 0, shown = 0, frame = 0, last = 0, onscreen = true, direct = false;
   const read = () => {
