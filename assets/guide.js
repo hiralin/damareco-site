@@ -390,38 +390,48 @@ export async function start(section, off) {
     }
   }
 
-  // Scroll driver.
-  let target = 0, shown = 0, frame = 0, last = 0, onscreen = true;
+  // Scroll driver, in step units. Continuous motion follows the scroll. Inside ZONES (taps and screen changes) the stage plays at a fixed pace once the scroll reaches them, and RATE caps the rest, so a fast flick still shows each step.
+  const ZONES = [[.34, .58], [2.72, 2.9], [4.05, 4.9], [5, 5.6]];
+  const RATE = 3, ZONE_RATE = 1; // Steps per second: a full run takes 3 s, so scrolling the 3 screens at an ordinary pace stays in step.
+  let target = 0, shown = 0, frame = 0, last = 0, onscreen = true, direct = false;
   const read = () => {
     const box = guide.getBoundingClientRect();
-    return clamp(-box.top / Math.max(1, box.height - stage.offsetHeight));
+    const s = clamp(-box.top / Math.max(1, box.height - stage.offsetHeight)) * STEPS;
+    const zone = ZONES.find(([a, b]) => s > a && s < b);
+    return zone ? zone[1] : s;
   };
   const tick = (now) => {
     frame = 0;
-    const gap = target - shown, dt = Math.min(50, now - last || 16);
+    const gap = target - shown, far = Math.abs(gap), dt = Math.min(50, now - last || 16);
     last = now;
-    shown = Math.abs(gap) < .0003 ? target : shown + gap * (1 - Math.exp(-dt / 70));
-    render(shown);
+    const slow = !direct && ZONES.some(([a, b]) => (gap > 0 ? shown >= a && shown < b : shown > a && shown <= b));
+    const follow = far * (1 - Math.exp(-dt / 70));
+    const move = slow ? ZONE_RATE * dt / 1000 : direct ? follow : Math.min(follow, RATE * dt / 1000);
+    shown = far < .002 || far <= move ? target : shown + Math.sign(gap) * move;
+    render(shown / STEPS);
     if (shown !== target) schedule();
+    else direct = false;
   };
   const schedule = () => { if (!frame && onscreen && !document.hidden && live()) frame = requestAnimationFrame(tick); };
   const onScroll = () => { target = read(); schedule(); };
 
   addEventListener("scroll", onScroll, { passive: true });
   document.addEventListener("visibilitychange", schedule);
-  const seen = new IntersectionObserver((entries) => { onscreen = entries[0].isIntersecting; schedule(); });
+  // Out of sight there is nothing to catch up on.
+  const seen = new IntersectionObserver((entries) => { onscreen = entries[0].isIntersecting; if (!onscreen) shown = target; schedule(); });
   seen.observe(guide);
   const sized = new ResizeObserver(() => { if (!live()) return; resize(); onScroll(); schedule(); });
   sized.observe(stage);
 
   marks.forEach((button, i) => button.addEventListener("click", () => {
     const top = guide.getBoundingClientRect().top + scrollY;
+    direct = true; // A jump by its mark follows the scroll without the pacing.
     scrollTo({ top: top + (guide.offsetHeight - stage.offsetHeight) * (i + .86) / STEPS });
   }));
 
   resize();
   shown = target = read();
-  render(shown);
+  render(shown / STEPS);
 
   const stop = () => {
     cancelAnimationFrame(frame);
