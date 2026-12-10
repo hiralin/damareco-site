@@ -9,7 +9,7 @@
 | `support.html` / `privacy.html` | サポート、プライバシーポリシー（アプリとApp Storeからリンク） |
 | `assets/lp.css`, `assets/lp.js` | LPの見た目と、ヒーローのRECの時計 |
 | `assets/guide.js`, `assets/vendor/three/` | しくみの節の3Dの案内（three.js）。WebGLやreduced-motionの条件を満たさないときは、HTMLの図と手順のまま |
-| `assets/img/screens/{ja,en}/` | アプリの実画面（6.0.0のApp Store画像と同じキャプチャ。01・03〜06は2026-12-09に7.2.0のストア画像のキャプチャ〔repo `hiralin/damareco` の `DamaRecorder/AppStore/store-20261110/native/`〕へ差し替えた。02（確認画面）と07（履歴）は2026-12-10に、同じ試験 `ScreenshotCaptureUITests` の添付 `richstore__<言語>__02-save`・`03-history` から差し替えた）。360px・720pxのWebP |
+| `assets/img/screens/{ja,en}/` | アプリの実画面（6.0.0のApp Store画像と同じキャプチャ。01・03〜06は2026-12-09に7.2.0のストア画像のキャプチャ〔repo `hiralin/damareco` の `DamaRecorder/AppStore/store-20261110/native/`〕へ差し替えた。02（確認画面）と07（履歴）は2026-12-10に、同じ試験 `ScreenshotCaptureUITests` の添付 `richstore__<言語>__02-save`・`03-history` から差し替えた。07は同じ日に、空き不足で早く消す動きをやめた後の main（hiralin/damareco#440）で撮り直した）。360px・720pxのWebP |
 | `assets/img/og-{ja,en}.jpg` | SNSで共有したときの画像（1200×630）。原本は `_og/og.html`（`.nojekyll` があるので公開はされるが、noindex）。画面は `assets/img/screens/` の01と02をそのまま使うので、画面を差し替えたら「OGPの作り直し」の手順で作り直す |
 | `CNAME` | 独自ドメイン。消すと公開先が外れます |
 
