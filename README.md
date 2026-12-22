@@ -10,7 +10,8 @@
 | `assets/lp.css`, `assets/lp.js` | LPの見た目と、ヒーローのRECの時計 |
 | `assets/guide.js`, `assets/vendor/three/` | しくみの節の3Dの案内（three.js）。WebGLやreduced-motionの条件を満たさないときは、HTMLの図と手順のまま |
 | `assets/img/screens/{ja,en}/` | アプリの実画面（6.0.0のApp Store画像と同じキャプチャ。01・03〜06は2026-12-09に7.2.0のストア画像のキャプチャ〔repo `hiralin/damareco` の `DamaRecorder/AppStore/store-20261110/native/`〕へ差し替えた。02（確認画面）と07（履歴）は2026-12-10に、同じ試験 `ScreenshotCaptureUITests` の添付 `richstore__<言語>__02-save`・`03-history` から差し替えた。07は同じ日に、空き不足で早く消す動きをやめた後の main（hiralin/damareco#440）で撮り直した）。360px・720pxのWebP |
-| `assets/img/og-{ja,en}.jpg` | SNSで共有したときの画像（1200×630）。原本は `_og/og.html`（`.nojekyll` があるので公開はされるが、noindex）。画面は `assets/img/screens/` の01と02をそのまま使うので、画面を差し替えたら「OGPの作り直し」の手順で作り直す |
+| `assets/img/og-{ja,en}.jpg` | SNSで共有したときの画像（1200×630）。原本は `_og/og.html`（`.nojekyll` があるので公開はされるが、noindex）。画面は `assets/img/screens/` の04と02をそのまま使うので、画面を差し替えたら「OGPの作り直し」の手順で作り直す |
+| `assets/video/one-more-try-{ja,en}.{mp4,webp}` | ヒーローの下の紹介動画「もう一回。」（15.5秒）と、再生前に出す絵。原本（1080×1920）は本人の手元の `tasks/2026-12-22/damareco-reel-one-more-try/out/` で、どのリポジトリにも入っていない。720×1280 へ `ffmpeg -vf scale=720:1280:flags=lanczos -c:v libx264 -preset slow -crf 27 -pix_fmt yuv420p -c:a aac -b:a 96k -movflags +faststart` で書き出した。絵は `cover-{ja,en}.png` を `cwebp -q 82 -resize 720 1280` にかけたもの。音は最初は消してあり、再生の操作はブラウザの標準のまま |
 | `CNAME` | 独自ドメイン。消すと公開先が外れます |
 
 ## 更新の流れ
@@ -20,6 +21,14 @@
 3. Pull Requestを作り、`main` にマージすると1〜2分で公開されます。
 
 LPの文言は、公開中のアプリで成り立つことだけを書きます。新しい機能はApp Storeで配布されてから載せ、日本語と英語の両方を直してください。色はブランドのトークン（`assets/lp.css` の先頭）だけを使い、赤 `#FF3B40` は録画の点とけん玉の玉にだけ使います。
+
+## 言葉の軸
+
+ブランドの約束は「けん玉に集中できるカメラ。」です（2026-11-24 の決定。LPは2026-12-23に「けん玉撮影をミニマルに。」から切り替えました）。
+
+- 約束には、理由の1行「容量や撮り忘れの心配なく、技のことだけ考えられます。」を添えます（ヒーロー、締め、OGP、titleとdescription）。英語は “The camera that lets you focus on kendama.” と “No worries about storage or forgetting to record. Think only about your trick.”。App Storeの説明文（repo `hiralin/damareco` の `DamaRecorder/AppStore/metadata/`）の冒頭と同じ文面にします。
+- 各節の見出しには、気にしなくてよくなることを1つ書きます。しくみ（直近3分だけ残す）は、見出しの下の説明に書きます。
+- ヒーローとOGPの録画中の画面は、赤い帯が出ている画面（04）を使います。赤い帯は、iPhone版もAndroid版も最初からオンです。
 
 ## OGPの作り直し
 
