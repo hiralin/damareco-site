@@ -219,6 +219,8 @@ p { margin: 0; }
 .closing .finder { padding: clamp(48px, 8vw, 88px) 24px; text-align: center; }
 .closing .app-icon { width: 96px; height: 96px; margin: 0 auto 22px; }
 .closing h2 { font-size: clamp(26px, 5vw, 40px); line-height: 1.35; }
+.closing .lead { margin: 14px auto 0; }
+.closing .lead span { display: inline-block; }
 .closing .cta { justify-content: center; }
 
 /* Footer */

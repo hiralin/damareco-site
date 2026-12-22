@@ -21,6 +21,14 @@
 
 LPの文言は、公開中のアプリで成り立つことだけを書きます。新しい機能はApp Storeで配布されてから載せ、日本語と英語の両方を直してください。色はブランドのトークン（`assets/lp.css` の先頭）だけを使い、赤 `#FF3B40` は録画の点とけん玉の玉にだけ使います。
 
+## 言葉の軸
+
+ブランドの約束は「けん玉に集中できるカメラ。」です（2026-11-24 の決定。LPは2026-12-23に「けん玉撮影をミニマルに。」から切り替えました）。
+
+- 約束には、理由の1行「容量や撮り忘れの心配なく、技のことだけ考えられます。」を添えます（ヒーロー、締め、OGP、titleとdescription）。英語は “The camera that lets you focus on kendama.” と “No worries about storage or forgetting to record. Think only about your trick.”。App Storeの説明文（repo `hiralin/damareco` の `DamaRecorder/AppStore/metadata/`）の冒頭と同じ文面にします。
+- 各節の見出しには、気にしなくてよくなることを1つ書きます。しくみ（直近3分だけ残す）は、見出しの下の説明に書きます。
+- 「ミニマル」は、「撮ったあと」の節の見出しにだけ残しています。
+
 ## OGPの作り直し
 
 「更新の流れ」の2のサーバーを動かしたまま、`_og/og.html` をヘッドレスのChromeで撮ってJPEGにします。撮った画像は開いて見てから commit してください。
