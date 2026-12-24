@@ -1,0 +1,130 @@
+const $ = (id) => document.getElementById(id);
+const KIND = { sponsor: "協賛広告", cheer: "応援" }, SIZE = 1200, MAX = 2_000_000;
+let cards, editing; // cards: サーバーの今の一覧。editing: { kind, index, image, source }
+
+const make = (tag, props, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children); return e; };
+const show = (id) => { for (const e of document.querySelectorAll("main")) e.hidden = e.id !== id; };
+const say = (text, login) => {
+  $("message").replaceChildren(text, ...(login ? [" ", make("a", { href: "/login", target: "_blank", textContent: "ログインする" })] : []));
+  $("message").hidden = !text; if (text) scrollTo(0, 0);
+};
+const list = (kind) => kind === "sponsor" ? (cards.sponsor ? [cards.sponsor] : []) : cards.cheers;
+const picture = (url) => url.replace("https://damareco.com/", cards.preview); // 公開を待たずに、今の画像を見せる
+
+async function call(path, body) {
+  const response = await fetch(path, body && { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+    .catch(() => { throw new Error("つながりません。電波の届く所で、もう一度お試しください。"); });
+  const result = await response.json().catch(() => ({ error: "うまくいきませんでした。もう一度お試しください。" }));
+  if (response.status === 401) {
+    if (!cards) { show("login"); throw new Error(""); }
+    throw Object.assign(new Error("ログインが切れました。別のタブでログインしてから、もう一度お試しください。"), { login: true }); // 入力は残す
+  }
+  if (!response.ok) throw new Error(result.error);
+  return result;
+}
+
+function draw() {
+  const count = cards.cheers.length;
+  $("now").textContent = "アプリに出るカード：" + (cards.sponsor ? `協賛広告の「${cards.sponsor.name}」` : count > 1 ? `応援の${count}件のうち、どれか1件`
+    : count ? `応援の「${cards.cheers[0].name}」` : "なし");
+  for (const kind in KIND) {
+    const items = list(kind).map((card, index) => make("li", {},
+      make("img", { src: picture(card.image), alt: "" }), make("b", { textContent: card.name }),
+      make("span", { textContent: card.link.replace("https://", "") }),
+      make("div", { className: "buttons" },
+        make("button", { textContent: "変更", ariaLabel: `${card.name}を変更`, onclick: () => open(kind, index) }),
+        make("button", { textContent: "削除", ariaLabel: `${card.name}を削除`, className: "danger", onclick: () => remove(kind, index) }))));
+    if (kind === "cheer" || !items.length)
+      items.push(make("li", {}, make("button", { className: "add", textContent: "＋ 追加", ariaLabel: `${KIND[kind]}を追加`, onclick: () => open(kind, -1) })));
+    $(kind).replaceChildren(...items);
+  }
+  show("list");
+}
+
+function open(kind, index) {
+  const card = list(kind)[index];
+  editing = { kind, index, image: card?.image };
+  $("title").textContent = KIND[kind] + (card ? `の「${card.name}」を変更` : "を追加");
+  $("kind").textContent = KIND[kind];
+  $("name").value = card?.name ?? ""; $("link").value = card?.link ?? "";
+  $("file").value = ""; $("fit").checked = false; $("fitting").hidden = $("small").hidden = true;
+  if (card) $("picture").src = picture(card.image); else $("picture").removeAttribute("src");
+  type(); say(""); show("edit"); scrollTo(0, 0);
+  history.pushState(null, "", "#edit"); // スマホの「戻る」で一覧に戻れるように
+}
+
+function type() {
+  $("shown").textContent = $("name").value.trim() || "名前";
+  const link = $("link").value.trim(), ok = /^https:\/\/[^/]+\.[^/]/.test(link);
+  $("try").hidden = !ok; if (ok) $("try").href = link;
+}
+
+// 1200×1200 の JPEG にする。透明な所は白にする
+async function square() {
+  const { source } = editing, canvas = make("canvas", { width: SIZE, height: SIZE }), context = canvas.getContext("2d");
+  const { naturalWidth: w, naturalHeight: h } = source, scale = Math[$("fit").checked ? "min" : "max"](SIZE / w, SIZE / h);
+  context.fillStyle = "#fff"; context.fillRect(0, 0, SIZE, SIZE);
+  context.imageSmoothingQuality = "high";
+  context.drawImage(source, (SIZE - w * scale) / 2, (SIZE - h * scale) / 2, w * scale, h * scale);
+  const url = canvas.toDataURL("image/jpeg", 0.9);
+  if (url.length * 0.75 > MAX) throw new Error("画像が大きすぎます。別の画像をお試しください。");
+  editing.image = $("picture").src = url;
+}
+
+async function choose() {
+  const file = $("file").files[0], target = editing;
+  if (!file) return;
+  const source = new Image(); source.src = URL.createObjectURL(file);
+  try { await source.decode(); } catch { say("この画像は読めません。JPEG か PNG をお試しください。"); return; } finally { URL.revokeObjectURL(source.src); }
+  if (editing !== target) return;
+  editing.source = source; say("");
+  $("fit").checked = false; $("fitting").hidden = source.naturalWidth === source.naturalHeight;
+  $("small").hidden = Math.min(source.naturalWidth, source.naturalHeight) >= SIZE;
+  await square();
+}
+
+async function publish(kind, items) {
+  const next = { version: cards.version, sponsor: cards.sponsor, cheers: cards.cheers };
+  if (kind === "sponsor") next.sponsor = items[0] ?? null; else next.cheers = items;
+  cards = await call("/api/cards", next);
+  draw(); say("公開しました。10分ほどでアプリに届きます。");
+}
+
+async function save(event) {
+  event.preventDefault();
+  const { kind, index } = editing, card = { name: $("name").value.trim(), link: $("link").value.trim(), image: editing.image };
+  if (!card.image) return say("画像を選んでください。");
+  if (!card.name) return say("名前を入れてください。");
+  if (!/^https:\/\/[^/]+\.[^/]/.test(card.link)) return say("押したときに開くページは、https:// で始まるものを入れてください。");
+  await busy(async () => {
+    if (card.image.startsWith("data:")) card.image = (await call("/api/image", { content: card.image.split(",")[1], encoding: "base64" })).image;
+    const items = [...list(kind)]; items.splice(index < 0 ? items.length : index, 1, card);
+    await publish(kind, items);
+    history.replaceState(null, "", "/");
+  });
+}
+
+async function remove(kind, index) {
+  $("question").textContent = `「${list(kind)[index].name}」を削除しますか？`;
+  $("ask").returnValue = ""; $("ask").showModal();
+  await new Promise((done) => $("ask").addEventListener("close", done, { once: true }));
+  if ($("ask").returnValue === "yes") await busy(() => publish(kind, list(kind).toSpliced(index, 1)));
+}
+
+async function busy(work) {
+  say("公開しています…");
+  const buttons = [...document.querySelectorAll("button")]; for (const b of buttons) b.disabled = true;
+  try { await work(); } catch (error) { say(error.message, error.login); } finally { for (const b of buttons) b.disabled = false; }
+}
+
+const attempt = (work) => () => work().catch((error) => say(error.message));
+$("file").onchange = attempt(choose); $("fit").onchange = attempt(square);
+$("name").oninput = $("link").oninput = type;
+$("edit").querySelector("form").onsubmit = save;
+$("cancel").onclick = () => history.back();
+addEventListener("popstate", () => { if (cards && !$("edit").hidden) { say(""); draw(); } });
+
+const failed = { "#403": "このアカウントでは使えません。hiralin でログインしてください。", "#400": "ログインできませんでした。もう一度お試しください。" }[location.hash];
+history.replaceState(null, "", "/");
+try { cards = await call("/api/cards"); draw(); } catch (error) { say(error.message); }
+if (failed) say(failed);
