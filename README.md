@@ -13,6 +13,8 @@
 | `assets/img/og-{ja,en}.jpg` | SNSで共有したときの画像（1200×630）。原本は `_og/og.html`（`.nojekyll` があるので公開はされるが、noindex）。画面は `assets/img/screens/` の04と02をそのまま使うので、画面を差し替えたら「OGPの作り直し」の手順で作り直す |
 | `assets/video/one-more-try-{ja,en}.{mp4,webp}` | ヒーローの下の紹介動画「もう一回。」（15.5秒）と、再生前に出す絵。原本（1080×1920）は本人の手元の `tasks/2026-12-22/damareco-reel-one-more-try/out/` で、どのリポジトリにも入っていない。720×1280 へ `ffmpeg -vf scale=720:1280:flags=lanczos -c:v libx264 -preset slow -crf 27 -pix_fmt yuv420p -c:a aac -b:a 96k -movflags +faststart` で書き出した。絵は `cover-{ja,en}.png` を `cwebp -q 82 -resize 720 1280` にかけたもの。音は最初は消してあり、再生の操作はブラウザの標準のまま |
 | `CNAME` | 独自ドメイン。消すと公開先が外れます |
+| `app/sponsor.json`、`app/sponsor/`、`app/cheer/` | iPhone版の保存画面に出すカードの一覧と画像。手では直さず、下の「カードの管理ページ」から変えます。形の決まりは repo `hiralin/damareco` の `docs/plans/2026-12-24-sponsor-card.ja.md` |
+| `_cards/` | カードの管理ページ（https://cards.damareco.com）の原本。Cloudflare で動きます |
 
 ## 更新の流れ
 
@@ -25,6 +27,27 @@ LPの文言は、公開中のアプリで成り立つことだけを書きます
 ストアへのリンクには、どのページから来たかを分ける印を付けます（日本語は `site-ja`、英語は `site-en`）。印の決まりと URL の作り方は、hiralin/damareco-promotion の `docs/links.md` にあります。構造化データ（`downloadUrl`）は人が押すリンクではないので、印を付けません。
 
 投稿や QR からこのサイトへ送るときは、URL に `?from=<印>` を付けます（例: `https://damareco.com/?from=ig-bio`）。`assets/lp.js` が、ストアへのリンクの印をその値に差し替えます。ストアへのリンクか `lp.js` のこの部分を直したら、`node _check/from.js` を流します（`ok` と出れば通っています）。
+
+## カードの管理ページ
+
+https://cards.damareco.com を開き、GitHub でログインすると、保存画面のカードを追加・変更・削除できます（スマホからも同じ）。「公開する」を押すと `main` に直接 commit が積まれ、10分ほどでアプリに届きます。
+
+- 使えるのは hiralin だけです。書き込みは、ログインした人の GitHub の権限で行います（GitHub App「DAMARECO cards」。入れてあるのはこのリポジトリだけで、権限は Contents の書き込みだけ）。ログインは8時間で切れます。
+- 端末をなくしたときは、GitHub の Settings → Applications → Authorized GitHub Apps で「DAMARECO cards」を取り消します。
+- GitHub App の設定で Device Flow をオンにしないでください。オンにすると、ほかの人が本人に承認させて鍵を取れるようになります。
+- 前の状態に戻すときは、GitHub でその commit を revert します。
+
+直したら、`_cards/` で次を流します。手元で動かすときのログインはできません（GitHub App の戻り先が本番だけのため）。
+
+```sh
+npm ci --ignore-scripts
+npm test
+npx cf auth whoami           # Not logged in のときだけ npx cf auth login（本人が承認する）
+npm run deploy -- --dry-run
+npm run deploy
+```
+
+ログインの秘密の値（`GITHUB_CLIENT_SECRET`）は Cloudflare の secret にだけあります。作り直したときは、GitHub App の設定で新しい値を作り、`{"GITHUB_CLIENT_SECRET":"…"}` のファイルを作って `npx cf deploy --secrets-file <ファイル>` で入れ、ファイルを消します。
 
 ## 言葉の軸
 
