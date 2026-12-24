@@ -30,7 +30,7 @@ LPの文言は、公開中のアプリで成り立つことだけを書きます
 
 ## カードの管理ページ
 
-https://cards.damareco.com を開き、GitHub でログインすると、保存画面のカードを追加・変更・削除できます（スマホからも同じ）。「公開する」を押すと `main` に直接 commit が積まれ、10分ほどでアプリに届きます。
+https://cards.damareco.com を開き、GitHub でログインすると、保存画面のカードを追加・変更・削除できます（スマホからも同じ）。協賛広告には「掲載の終了日」が要り、日本時間のその日の終わりまで出ます。「公開する」を押すと `main` に直接 commit が積まれ、10分ほどでアプリに届きます。
 
 - 使えるのは hiralin だけです。書き込みは、ログインした人の GitHub の権限で行います（GitHub App「DAMARECO cards」。入れてあるのはこのリポジトリだけで、権限は Contents の書き込みだけ）。ログインは8時間で切れます。
 - 端末をなくしたときは、GitHub の Settings → Applications → Authorized GitHub Apps で「DAMARECO cards」を取り消します。

@@ -9,6 +9,7 @@ const say = (text, login) => {
   $("message").hidden = !text; if (text) scrollTo(0, 0);
 };
 const list = (kind) => kind === "sponsor" ? (cards.sponsor ? [cards.sponsor] : []) : cards.cheers;
+const over = (card) => Date.parse(card.until) <= Date.now();
 const picture = (url) => url.replace("https://damareco.com/", cards.preview); // 公開を待たずに、今の画像を見せる
 
 async function call(path, body) {
@@ -25,12 +26,13 @@ async function call(path, body) {
 
 function draw() {
   const count = cards.cheers.length;
-  $("now").textContent = "アプリに出るカード：" + (cards.sponsor ? `協賛広告の「${cards.sponsor.name}」` : count > 1 ? `応援の${count}件のうち、どれか1件`
+  $("now").textContent = "アプリに出るカード：" + (cards.sponsor && !over(cards.sponsor) ? `協賛広告の「${cards.sponsor.name}」` : count > 1 ? `応援の${count}件のうち、どれか1件`
     : count ? `応援の「${cards.cheers[0].name}」` : "なし");
   for (const kind in KIND) {
     const items = list(kind).map((card, index) => make("li", {},
       make("img", { src: picture(card.image), alt: "" }), make("b", { textContent: card.name }),
       make("span", { textContent: card.link.replace("https://", "") }),
+      ...(card.until ? [make("span", { textContent: `${card.until.slice(0, 10).replaceAll("-", "/")} ${over(card) ? "で終了しました" : "まで"}` })] : []),
       make("div", { className: "buttons" },
         make("button", { textContent: "変更", ariaLabel: `${card.name}を変更`, onclick: () => open(kind, index) }),
         make("button", { textContent: "削除", ariaLabel: `${card.name}を削除`, className: "danger", onclick: () => remove(kind, index) }))));
@@ -47,6 +49,7 @@ function open(kind, index) {
   $("title").textContent = KIND[kind] + (card ? `の「${card.name}」を変更` : "を追加");
   $("kind").textContent = KIND[kind];
   $("name").value = card?.name ?? ""; $("link").value = card?.link ?? "";
+  $("until").value = card?.until?.slice(0, 10) ?? ""; $("untilField").hidden = kind !== "sponsor";
   $("file").value = ""; $("fit").checked = false; $("fitting").hidden = $("small").hidden = true;
   if (card) $("picture").src = picture(card.image); else $("picture").removeAttribute("src");
   type(); say(""); show("edit"); scrollTo(0, 0);
@@ -96,6 +99,11 @@ async function save(event) {
   if (!card.image) return say("画像を選んでください。");
   if (!card.name) return say("名前を入れてください。");
   if (!/^https:\/\/[^/]+\.[^/]/.test(card.link)) return say("押したときに開くページは、https:// で始まるものを入れてください。");
+  if (kind === "sponsor") {
+    if (!$("until").value) return say("掲載の終了日を選んでください。");
+    card.until = `${$("until").value}T23:59:59+09:00`;
+    if (over(card)) return say("掲載の終了日が過ぎています。今日か、それより後の日を選んでください。");
+  }
   await busy(async () => {
     if (card.image.startsWith("data:")) card.image = (await call("/api/image", { content: card.image.split(",")[1], encoding: "base64" })).image;
     const items = [...list(kind)]; items.splice(index < 0 ? items.length : index, 1, card);

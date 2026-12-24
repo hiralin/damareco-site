@@ -8,7 +8,7 @@ let feed, version, head, calls, user;
 
 // GitHub のまね。呼ばれた道と中身を calls に残す
 beforeEach(() => {
-  feed = { sponsor: { name: "S", image: image("app/sponsor/s.jpg"), link: "https://s.example/" },
+  feed = { sponsor: { name: "S", image: image("app/sponsor/s.jpg"), link: "https://s.example/", until: "2027-01-31T23:59:59+09:00" },
     cheers: [{ name: "A", image: image("app/cheer/a.jpg"), link: "https://a.example/" }] };
   version = sha("1"); head = sha("2"); calls = []; user = "hiralin";
   globalThis.fetch = async (url, { method = "GET", body, headers } = {}) => {
@@ -94,6 +94,9 @@ test("アプリに出せないカードは受け付けない", () => {
     { image: "https://evil.example/a.jpg" }, { image: image("app/cheer/none.jpg") }, { image: undefined }])
     assert.throws(() => change(old(), { sponsor: null, cheers: [{ ...good, ...bad }] }), { status: 400 }, JSON.stringify(bad));
   assert.throws(() => change(old(), { sponsor: null }), { status: 400 });
+  for (const until of [undefined, "", "2027-01-31", "2027-02-30T23:59:59+09:00", "2027-13-01T23:59:59+09:00", "2027-01-31T23:59:59Z"])
+    assert.throws(() => change(old(), { sponsor: { ...feed.sponsor, until }, cheers: [] }), { status: 400 }, String(until));
+  assert.equal(change(old(), { ...feed }).feed.sponsor.until, feed.sponsor.until);
 });
 
 test("画像は大きすぎなければ、そのまま GitHub に置く", async () => {

@@ -23,7 +23,7 @@
   <p id="now"></p>
   <section>
     <h2>協賛広告</h2>
-    <p class="hint">お金や依頼を受けて載せるもの。1件だけで、あるあいだは必ずこれが出ます。</p>
+    <p class="hint">お金や依頼を受けて載せるもの。1件だけで、終了日までは必ずこれが出ます。</p>
     <ul id="sponsor"></ul>
   </section>
   <section>
@@ -54,6 +54,7 @@
       <label class="field">名前<input id="name" maxlength="60" autocomplete="off"></label>
       <label class="field">押したときに開くページ<input id="link" type="url" inputmode="url" autocomplete="off" placeholder="https://"></label>
       <p><a id="try" target="_blank" rel="noreferrer">開いて確かめる</a></p>
+      <label id="untilField" class="field" hidden>掲載の終了日（この日まで出ます）<input id="until" type="date"></label>
       <div class="buttons"><button class="main" id="publish">公開する</button><button type="button" id="cancel">やめる</button></div>
     </div>
   </form>

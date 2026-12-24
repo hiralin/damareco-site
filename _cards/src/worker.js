@@ -85,12 +85,16 @@ export function change(old, next) {
     if (!name || name.length > 60) throw new Fail(400, "名前を60文字までで入れてください。");
     const url = URL.canParse(link) ? new URL(link) : {};
     if (url.protocol !== "https:" || !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(url.hostname)) throw new Fail(400, "押したときに開くページは、https:// で始まるものを入れてください。");
+    // アプリは、終了日のない協賛広告を出さない。形が崩れると一覧全体が読めなくなるので、ここで止める
+    const until = kind === "sponsor" ? { until: String(input.until ?? "") } : {};
+    if (kind === "sponsor" && !(/^20\d\d-\d\d-\d\dT23:59:59\+09:00$/.test(until.until) && Date.parse(until.until)
+      && new Date(until.until).toISOString().startsWith(until.until.slice(0, 10)))) throw new Fail(400, "掲載の終了日を選んでください。");
     const blob = /^blob:([0-9a-f]{40})$/.exec(input.image)?.[1];
     if (!blob && !known.has(input.image)) throw new Fail(400, "画像を選んでください。");
-    if (!blob) return { name, image: input.image, link: url.href };
+    if (!blob) return { name, image: input.image, link: url.href, ...until };
     const path = `${DIR[kind]}${blob.slice(0, 16)}.jpg`;
     entries.push({ path, mode: "100644", type: "blob", sha: blob });
-    return { name, image: SITE + path, link: url.href };
+    return { name, image: SITE + path, link: url.href, ...until };
   };
   if (!Array.isArray(next?.cheers)) throw new Fail(400, "カードの一覧が読めません。");
   const feed = { sponsor: next.sponsor ? card("sponsor")(next.sponsor) : null, cheers: next.cheers.map(card("cheer")) };

@@ -12,7 +12,7 @@ li span{display:block;font-size:13px;color:var(--sub);overflow:hidden;text-overf
 button,.button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border:1px solid var(--line);border-radius:12px;background:var(--back);color:var(--text);font:inherit;text-decoration:none;cursor:pointer}
 .main{background:var(--text);color:var(--back);border-color:var(--text);font-weight:600}.danger{color:var(--danger);border-color:currentColor}
 button:disabled{opacity:.5;cursor:default}
-.buttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}li .buttons button{flex:1;padding:0 4px}
+.buttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}#edit .buttons{margin-top:24px}li .buttons button{flex:1;padding:0 4px}
 .add{width:100%;aspect-ratio:1;border:2px dashed var(--line);font-weight:600}
 :focus-visible,#file:focus-visible+*{outline:3px solid #0a84ff;outline-offset:2px}
 #edit form{display:grid;grid-template-columns:minmax(0,280px) minmax(0,1fr);gap:28px;margin-top:20px}
