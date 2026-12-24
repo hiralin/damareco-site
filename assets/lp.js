@@ -11,6 +11,20 @@
   }, 1000);
 })();
 
+// Carries the mark in ?from= into the store links, so a post or QR that links to this page is counted apart from the page itself.
+// Marks and their rules: hiralin/damareco-promotion docs/links.md. Checked by `node _check/from.js`.
+(function () {
+  var from = new URLSearchParams(location.search).get("from");
+  if (!from || from.length > 30 || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(from)) return;
+  var source = from.split("-")[0];
+  document.querySelectorAll("a.badge").forEach(function (a) {
+    a.setAttribute("href", a.getAttribute("href")
+      .replace(/([?&]ct=)[^&]*/, "$1" + from)
+      .replace(/(utm_source%3D)[^%&]*/, "$1" + source)
+      .replace(/(utm_campaign%3D)[^%&]*/, "$1" + from));
+  });
+})();
+
 // How it works: swaps the static tape and steps for the three.js guide. The HTML stays as it is when any condition fails.
 (function () {
   var section = document.getElementById("how");
