@@ -8,7 +8,7 @@ let feed, version, head, calls, user;
 
 // GitHub のまね。呼ばれた道と中身を calls に残す
 beforeEach(() => {
-  feed = { sponsor: { name: "S", image: image("app/sponsor/s.jpg"), link: "https://s.example/", until: "2027-01-31T23:59:59+09:00" },
+  feed = { sponsors: [{ name: "S", image: image("app/sponsor/s.jpg"), link: "https://s.example/", from: "2027-01-01T00:00:00+09:00", until: "2027-01-31T23:59:59+09:00" }],
     cheers: [{ name: "A", image: image("app/cheer/a.jpg"), link: "https://a.example/" }] };
   version = sha("1"); head = sha("2"); calls = []; user = "hiralin";
   globalThis.fetch = async (url, { method = "GET", body, headers } = {}) => {
@@ -60,12 +60,12 @@ test("ログインしていない・切れた・ほかのサイトからの書�
 });
 
 test("公開すると、main の先頭に1つだけ積む", async () => {
-  const body = { version, sponsor: null, cheers: feed.cheers };
+  const body = { version, sponsors: [], cheers: feed.cheers };
   const response = await send("/api/cards", { method: "POST", body });
-  assert.deepEqual(await response.json(), { version: sha("9"), sponsor: null, cheers: feed.cheers,
+  assert.deepEqual(await response.json(), { version: sha("9"), sponsors: [], cheers: feed.cheers,
     preview: `https://raw.githubusercontent.com/hiralin/damareco-site/${sha("9")}/` });
   const [blob, tree, commit, ref, ...rest] = calls.filter(([method]) => method !== "GET");
-  assert.deepEqual(JSON.parse(blob[2].content), { sponsor: null, cheers: feed.cheers });
+  assert.deepEqual(JSON.parse(blob[2].content), { sponsors: [], cheers: feed.cheers });
   assert.equal(tree[2].base_tree, sha("3"));
   assert.deepEqual(tree[2].tree.map((e) => [e.path, e.sha]), [["app/sponsor/s.jpg", null], ["app/sponsor.json", sha("9")]]);
   assert.deepEqual(commit[2].parents, [head]);
@@ -81,8 +81,8 @@ test("開いた後にほかで変わっていたら、書き込まない", async
 });
 
 test("新しい画像を足し、使わなくなった画像を消す", () => {
-  const { feed: next, entries } = change(old(), { sponsor: { ...feed.sponsor, image: `blob:${sha("a")}` }, cheers: feed.cheers });
-  assert.equal(next.sponsor.image, image(`app/sponsor/${"a".repeat(16)}.jpg`));
+  const { feed: next, entries } = change(old(), { sponsors: [{ ...feed.sponsors[0], image: `blob:${sha("a")}` }], cheers: feed.cheers });
+  assert.equal(next.sponsors[0].image, image(`app/sponsor/${"a".repeat(16)}.jpg`));
   assert.equal(entries.find((e) => e.path === `app/sponsor/${"a".repeat(16)}.jpg`).sha, sha("a"));
   assert.equal(entries.find((e) => e.path === "app/sponsor/s.jpg").sha, null);
   assert.ok(!entries.some((e) => e.path === "app/cheer/a.jpg"));
@@ -92,11 +92,19 @@ test("アプリに出せないカードは受け付けない", () => {
   const [good] = feed.cheers;
   for (const bad of [{ name: " " }, { name: "あ".repeat(61) }, { link: "http://a.example" }, { link: "https://a" }, { link: "javascript:1" }, { link: "https://a{b.example" },
     { image: "https://evil.example/a.jpg" }, { image: image("app/cheer/none.jpg") }, { image: undefined }])
-    assert.throws(() => change(old(), { sponsor: null, cheers: [{ ...good, ...bad }] }), { status: 400 }, JSON.stringify(bad));
-  assert.throws(() => change(old(), { sponsor: null }), { status: 400 });
-  for (const until of [undefined, "", "2027-01-31", "2027-02-30T23:59:59+09:00", "2027-13-01T23:59:59+09:00", "2027-01-31T23:59:59Z"])
-    assert.throws(() => change(old(), { sponsor: { ...feed.sponsor, until }, cheers: [] }), { status: 400 }, String(until));
-  assert.equal(change(old(), { ...feed }).feed.sponsor.until, feed.sponsor.until);
+    assert.throws(() => change(old(), { sponsors: [], cheers: [{ ...good, ...bad }] }), { status: 400 }, JSON.stringify(bad));
+  assert.throws(() => change(old(), { sponsors: [] }), { status: 400 });
+  assert.throws(() => change(old(), { cheers: [] }), { status: 400 });
+});
+
+test("協賛広告は、期間が要り、重ならなければ先のものも登録できる", () => {
+  const [now] = feed.sponsors, save = (...sponsors) => change(old(), { sponsors, cheers: [] }).feed.sponsors;
+  const next = { ...now, name: "N", from: "2027-01-31T23:59:59+09:00", until: "2027-02-28T12:00:00+09:00" };
+  assert.deepEqual(save(next, now), [now, next]); // 終わりと始まりが同じ時刻なら、重ならない
+  for (const day of [undefined, "", "2027-01-15", "2027-02-30T00:00:00+09:00", "2027-13-01T00:00:00+09:00", "2027-01-15T24:00:00+09:00", "2027-01-15T12:00+09:00", "2027-01-15T12:00:00Z"])
+    for (const key of ["from", "until"]) assert.throws(() => save({ ...now, [key]: day }), { status: 400 }, `${key} ${day}`);
+  assert.throws(() => save({ ...now, until: now.from }), { status: 400 });
+  assert.throws(() => save(now, { ...next, from: "2027-01-31T23:59:58+09:00" }), { status: 400, message: "「S」と「N」の期間が重なっています。" });
 });
 
 test("画像は大きすぎなければ、そのまま GitHub に置く", async () => {

@@ -73,31 +73,41 @@ async function current(token) {
     try { feed = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(content.replace(/\s/g, "")), (c) => c.charCodeAt(0)))); }
     catch { throw new Fail(500, `${FEED} の形が崩れていて読めません。`); }
   }
-  return { head, tree, version, paths: new Set(files.map((f) => f.path)), sponsor: feed.sponsor ?? null, cheers: feed.cheers ?? [] };
+  return { head, tree, version, paths: new Set(files.map((f) => f.path)), sponsors: feed.sponsors ?? [], cheers: feed.cheers ?? [] };
+}
+
+// 掲載の期間（日本時間、秒まで）。アプリは、期間のない協賛広告を出さず、形が崩れると一覧全体を読めない
+function period(input) {
+  const [from, until] = [input.from, input.until].map((time) => String(time ?? ""));
+  for (const time of [from, until])
+    if (!/^20\d\d-\d\d-\d\dT([01]\d|2[0-3]):[0-5]\d:[0-5]\d\+09:00$/.test(time) || !Date.parse(time.slice(0, 10)) || !new Date(time.slice(0, 10)).toISOString().startsWith(time.slice(0, 10)))
+      throw new Fail(400, "掲載の開始と終了を、日付と時刻（例 23:59:59）で入れてください。");
+  if (until <= from) throw new Fail(400, "掲載の終了は、開始より後にしてください。");
+  return { from, until };
 }
 
 // 新しい一覧と、足す・消す画像を決める。新しい画像は「blob:<GitHub に置いた画像の番号>」で受け取る。
 export function change(old, next) {
-  const images = (feed) => [feed.sponsor, ...feed.cheers].filter(Boolean).map((c) => c.image);
+  const images = (feed) => [...feed.sponsors, ...feed.cheers].map((c) => c.image);
   const known = new Set(images(old)), entries = [];
   const card = (kind) => (input) => {
     const name = String(input?.name ?? "").trim(), link = String(input?.link ?? "").trim();
     if (!name || name.length > 60) throw new Fail(400, "名前を60文字までで入れてください。");
     const url = URL.canParse(link) ? new URL(link) : {};
     if (url.protocol !== "https:" || !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(url.hostname)) throw new Fail(400, "押したときに開くページは、https:// で始まるものを入れてください。");
-    // アプリは、終了日のない協賛広告を出さない。形が崩れると一覧全体が読めなくなるので、ここで止める
-    const until = kind === "sponsor" ? { until: String(input.until ?? "") } : {};
-    if (kind === "sponsor" && !(/^20\d\d-\d\d-\d\dT23:59:59\+09:00$/.test(until.until) && Date.parse(until.until)
-      && new Date(until.until).toISOString().startsWith(until.until.slice(0, 10)))) throw new Fail(400, "掲載の終了日を選んでください。");
+    const days = kind === "sponsor" ? period(input) : {};
     const blob = /^blob:([0-9a-f]{40})$/.exec(input.image)?.[1];
     if (!blob && !known.has(input.image)) throw new Fail(400, "画像を選んでください。");
-    if (!blob) return { name, image: input.image, link: url.href, ...until };
+    if (!blob) return { name, image: input.image, link: url.href, ...days };
     const path = `${DIR[kind]}${blob.slice(0, 16)}.jpg`;
     entries.push({ path, mode: "100644", type: "blob", sha: blob });
-    return { name, image: SITE + path, link: url.href, ...until };
+    return { name, image: SITE + path, link: url.href, ...days };
   };
-  if (!Array.isArray(next?.cheers)) throw new Fail(400, "カードの一覧が読めません。");
-  const feed = { sponsor: next.sponsor ? card("sponsor")(next.sponsor) : null, cheers: next.cheers.map(card("cheer")) };
+  if (!Array.isArray(next?.sponsors) || !Array.isArray(next.cheers)) throw new Fail(400, "カードの一覧が読めません。");
+  const feed = { sponsors: next.sponsors.map(card("sponsor")).sort((a, b) => a.from < b.from ? -1 : 1), cheers: next.cheers.map(card("cheer")) };
+  feed.sponsors.forEach((sponsor, i, all) => {
+    if (i && sponsor.from < all[i - 1].until) throw new Fail(400, `「${all[i - 1].name}」と「${sponsor.name}」の期間が重なっています。`);
+  });
   const kept = new Set(images(feed));
   for (const image of known) {
     const path = image.startsWith(SITE) ? image.slice(SITE.length) : "";
@@ -119,8 +129,8 @@ async function save(token, request) {
   return { head: sha, version, ...feed }; // 読み直さない。書けた後に、失敗と見えないように
 }
 
-const shown = ({ head, version, sponsor, cheers }) =>
-  ({ version, sponsor, cheers, preview: `https://raw.githubusercontent.com/${REPO}/${head}/` });
+const shown = ({ head, version, sponsors, cheers }) =>
+  ({ version, sponsors, cheers, preview: `https://raw.githubusercontent.com/${REPO}/${head}/` });
 
 async function api(request, url) {
   const token = readCookie(request, "session");

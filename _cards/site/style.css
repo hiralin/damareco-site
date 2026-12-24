@@ -23,6 +23,6 @@ figure{margin:0}.card{border:1px solid var(--line);border-radius:12px;overflow:h
 .name{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px;padding:8px 14px;font-size:14px;line-height:1.4}
 .name>span{min-width:0}.name b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.name svg{flex:none;width:52px;fill:none;stroke:#fff;stroke-width:1.5;opacity:.75}
 #file{position:absolute;opacity:0;width:1px;height:1px}#fitting{display:flex;align-items:center;gap:8px;min-height:44px}#fitting input{width:20px;height:20px}
-.field{display:block;margin-top:20px;font-weight:600}.field input{display:block;width:100%;min-height:44px;margin-top:4px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--back);color:var(--text);font:inherit;font-weight:400}
+.field{display:block;margin-top:20px;font-weight:600}.when{display:flex;gap:8px}.when input{min-width:0;flex:3}.when input+input{flex:2}.field input,.when input{display:block;width:100%;min-height:44px;margin-top:4px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--back);color:var(--text);font:inherit;font-weight:400}
 #message a{display:inline-block;color:inherit;font-weight:600}#edit a{display:inline-block;padding:10px 0;color:inherit}
 dialog{max-width:340px;padding:20px;border:1px solid var(--line);border-radius:16px;background:var(--back);color:var(--text)}dialog::backdrop{background:#000a}
