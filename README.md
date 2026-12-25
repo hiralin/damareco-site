@@ -7,6 +7,7 @@
 | `index.html` | LP（日本語） |
 | `en/index.html` | LP（英語） |
 | `support.html` / `privacy.html` | サポート、プライバシーポリシー（アプリとApp Storeからリンク） |
+| `sponsor.html` | 保存画面のカードの説明と、協賛の相談のページ。アプリのカードのⓘから開くので、カードを1件でも登録する前に公開しておく。費用・申込み・支払いは書かず、メールで答える（App Review Guidelines 3.1.1・3.1.3） |
 | `assets/lp.css`, `assets/lp.js` | LPの見た目と、ヒーローのRECの時計 |
 | `assets/guide.js`, `assets/vendor/three/` | しくみの節の3Dの案内（three.js）。WebGLやreduced-motionの条件を満たさないときは、HTMLの図と手順のまま |
 | `assets/img/screens/{ja,en}/` | アプリの実画面（6.0.0のApp Store画像と同じキャプチャ。01・03〜06は2026-12-09に7.2.0のストア画像のキャプチャ〔repo `hiralin/damareco` の `DamaRecorder/AppStore/store-20261110/native/`〕へ差し替えた。02（確認画面）と07（履歴）は2026-12-10に、同じ試験 `ScreenshotCaptureUITests` の添付 `richstore__<言語>__02-save`・`03-history` から差し替えた。07は同じ日に、空き不足で早く消す動きをやめた後の main（hiralin/damareco#440）で撮り直した）。360px・720pxのWebP |
