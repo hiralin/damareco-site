@@ -18,6 +18,16 @@
 .guide-page h1 { font-size: clamp(28px, 7vw, 42px); line-height: 1.3; margin-bottom: 18px; }
 .guide-page .section h2 { font-size: clamp(22px, 4vw, 30px); }
 .guide-page .feature .phone { width: min(78%, 300px); }
+.guide-page .crop { display: grid; grid-template-columns: 1fr 1fr; gap: 32px 16px; max-width: 960px; margin-top: 28px; }
+.guide-page .crop figure { margin: 0; }
+.guide-page .crop figure:first-child { grid-column: 1 / -1; max-width: 460px; }
+.guide-page .crop svg { width: 100%; height: auto; font-family: var(--font); }
+.guide-page .crop figcaption { margin-top: 12px; font-size: 13px; line-height: 1.6; color: var(--text-2); }
+.guide-page .crop b { display: block; font-size: 15px; font-weight: 600; color: var(--text); }
+@media (min-width: 800px) {
+  .guide-page .crop { grid-template-columns: 2fr 1fr 1fr; gap: 40px; align-items: end; }
+  .guide-page .crop figure:first-child { grid-column: auto; }
+}
 .guide-page .specs { margin-top: 20px; }
 .guide-page table { width: 100%; max-width: 40em; margin-top: 20px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .guide-page th, .guide-page td { padding: 14px 8px 14px 0; border-top: 1px solid var(--line); text-align: right; font-weight: 400; }
@@ -37,6 +47,13 @@
     <path d="M127 262V230A103 103 0 0 1 230 127H262M762 127H794A103 103 0 0 1 897 230V262M897 762V794A103 103 0 0 1 794 897H762M262 897H230A103 103 0 0 1 127 794V762" fill="none" stroke="currentColor" stroke-width="30" stroke-linecap="round"/>
     <path d="M512.00,434.34 C501.11,434.34 495.66,454.31 493.85,467.93 L488.40,541.45 C457.54,539.64 430.31,520.58 410.34,493.34 C406.71,487.90 401.26,486.99 394.90,488.81 L374.03,493.34 C368.58,494.25 365.86,498.79 364.04,506.96 C356.78,544.18 356.78,588.65 364.04,630.41 C364.95,638.58 368.58,644.02 375.84,644.93 L396.72,649.47 C404.89,651.29 408.52,648.56 413.06,642.21 C433.94,617.70 458.45,602.27 488.40,598.64 C484.77,675.79 477.51,734.80 464.80,767.47 C452.09,771.10 452.09,785.63 462.98,791.07 C464.80,805.60 457.54,838.28 451.18,858.25 C442.11,861.88 440.29,869.14 441.20,880.03 L442.11,889.11 C443.01,896.37 462.98,900.00 512.00,900.00 C561.02,900.00 580.99,896.37 581.89,889.11 L582.80,880.03 C583.71,869.14 581.89,861.88 572.82,858.25 C566.46,838.28 559.20,805.60 561.02,791.07 C571.91,785.63 571.91,771.10 559.20,767.47 C546.49,734.80 539.23,675.79 535.60,598.64 C565.55,602.27 590.06,617.70 610.94,642.21 C615.48,648.56 619.11,651.29 627.28,649.47 L648.16,644.93 C655.42,644.02 659.05,638.58 659.96,630.41 C667.22,588.65 667.22,544.18 659.96,506.96 C658.14,498.79 655.42,494.25 649.97,493.34 L629.09,488.81 C622.74,486.99 617.29,487.90 613.66,493.34 C593.69,520.58 566.46,539.64 535.60,541.45 L530.15,467.93 C528.34,454.31 522.89,434.34 512.00,434.34 Z" fill="currentColor"/>
     <circle cx="512" cy="423.45" r="123.45" fill="#FF3B40"/>
+  </symbol>
+  <pattern id="hatch" width="36" height="36" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V36" stroke="var(--text-2)" stroke-width="10"/></pattern>
+  <!-- The sample picture, 1200 x 1200: the hatched 150 px at the top and bottom are what a short screen cuts. -->
+  <symbol id="picture" viewBox="0 0 1200 1200">
+    <path d="M0 0H1200V1200H0Z" fill="var(--line)"/>
+    <path d="M0 0H1200V150H0ZM0 1050H1200V1200H0Z" fill="url(#hatch)" opacity=".55"/>
+    <use href="#mark" x="400" y="370" width="400" height="400"/>
   </symbol>
 </svg>
 <a class="skip" href="#main">本文へ移動</a>
@@ -115,8 +132,29 @@
   <section class="section">
     <div class="wrap">
       <h2>画像とリンクの決まり</h2>
+      <div class="crop">
+        <figure>
+          <svg viewBox="0 0 1380 1290" role="img" aria-label="1200×1200ピクセルの正方形の画像。上と下の150ピクセルは切れることがあり、間の900ピクセルに文字とロゴを置く">
+            <g fill="none" stroke="var(--text-2)" stroke-width="4"><path d="M2 40V76M2 58H470M730 58H1198M1198 40V76"/><path d="M1222 92H1258M1240 92V238M1222 240H1258M1240 242V1138M1222 1140H1258M1240 1142V1288M1222 1288H1258"/></g>
+            <g font-size="48" fill="var(--text)"><text x="600" y="74" text-anchor="middle">1200px</text><text x="1272" y="183">150</text><text x="1272" y="707">900</text><text x="1272" y="1232">150</text></g>
+            <use href="#picture" y="90" width="1200" height="1200"/>
+            <path d="M4 240H1196V1140H4Z" fill="none" stroke="var(--text)" stroke-width="8" stroke-dasharray="28 20"/>
+            <g text-anchor="middle" fill="var(--text)"><g font-size="52" font-weight="600"><path d="M350 122H850V208H350ZM350 1172H850V1258H350Z" fill="var(--line)"/><text x="600" y="184">切れることがある</text><text x="600" y="1234">切れることがある</text></g>
+            <text x="600" y="980" font-size="66" font-weight="600">文字とロゴは、この枠の中に</text><text x="600" y="1084" font-size="66">文字の高さは、これ以上に（60px）</text></g>
+          </svg>
+          <figcaption><b>お送りいただく画像</b>大事な文字やロゴは、上と下の150ピクセルを避けて置いてください。</figcaption>
+        </figure>
+        <figure>
+          <svg viewBox="0 0 400 486" role="img" aria-label="画像の全体と、その下に名前が出たカード"><clipPath id="card-400"><rect width="400" height="486" rx="16"/></clipPath><g clip-path="url(#card-400)"><use href="#picture" y="0" width="400" height="400"/><path d="M0 400H400V486H0Z" fill="#2C2C2E"/><text x="22" y="436" font-size="26" fill="#F3F5F7">協賛広告</text><text x="22" y="468" font-size="26" font-weight="600" fill="#F3F5F7">お名前</text></g></svg>
+          <figcaption><b>画面の大きいiPhone</b>画像の全体が出ます。</figcaption>
+        </figure>
+        <figure>
+          <svg viewBox="0 0 400 386" role="img" aria-label="画像の上と下が切れ、その下に名前が出たカード"><clipPath id="card-300"><rect width="400" height="386" rx="16"/></clipPath><g clip-path="url(#card-300)"><use href="#picture" y="-50" width="400" height="400"/><path d="M0 300H400V386H0Z" fill="#2C2C2E"/><text x="22" y="336" font-size="26" fill="#F3F5F7">協賛広告</text><text x="22" y="368" font-size="26" font-weight="600" fill="#F3F5F7">お名前</text></g></svg>
+          <figcaption><b>画面の小さいiPhone</b>iPhone SEなど。斜線のところが切れます。</figcaption>
+        </figure>
+      </div>
       <ul class="specs">
-        <li><b>画像</b><span>正方形で、1200×1200ピクセル。PNGかJPEGで、2MBまで。GIFなどの動く画像は使えません。画面の小さいiPhoneでは上下が少し切れるので、大事な文字やロゴは、上と下の150ピクセルを避けて置いてください。</span></li>
+        <li><b>画像</b><span>正方形で、1200×1200ピクセル。PNGかJPEGで、2MBまで。GIFなどの動く画像は使えません。</span></li>
         <li><b>画像の中の文字</b><span>高さ60ピクセル以上がおすすめです。iPhoneの画面では、本文と同じくらいの大きさになります。</span></li>
         <li><b>名前</b><span>カードの下に出します。全角15文字くらいまで。</span></li>
         <li><b>リンク</b><span>https:// で始まる、だれでも開けるページを1つ。スマートフォンで読めるページにしてください。</span></li>
