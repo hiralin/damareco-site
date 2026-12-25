@@ -227,6 +227,8 @@ p { margin: 0; }
 .closing .lead { margin: 14px auto 0; }
 .closing .lead span { display: inline-block; }
 .closing .cta { justify-content: center; }
+.tag-call { margin: 24px 0 40px; text-align: center; }
+.tag-call span { display: inline-block; }
 
 /* Footer */
 /* How it works, three.js guide. assets/lp.js sets .guide-on to reserve the height and .guide-ready once the stage can replace .tape and .steps. */
