@@ -54,6 +54,7 @@ npm run deploy
 ブランドの約束は「けん玉に集中できるカメラ。」です（2026-11-24 の決定。LPは2026-12-23に「けん玉撮影をミニマルに。」から切り替えました）。
 
 - 約束には、理由の1行「容量や撮り忘れの心配なく、技のことだけ考えられます。」を添えます（ヒーロー、締め、OGP、titleとdescription）。英語は “The camera that lets you focus on kendama.” と “No worries about storage or forgetting to record. Think only about your trick.”。App Storeの説明文（repo `hiralin/damareco` の `DamaRecorder/AppStore/metadata/`）の冒頭と同じ文面にします。
+- 決まった後のうれしいことは「3分まで遡って保存できます」、英語は “Save anything from the last 3 minutes.” と書きます（2026-12-25、本人の指摘。ストアと同じ言い方）。「その場面だけ残せます」「save just that moment」は、訴求が弱いので使いません。
 - 各節の見出しには、気にしなくてよくなることを1つ書きます。しくみ（直近3分だけ残す）は、見出しの下の説明に書きます。
 - ヒーローとOGPの録画中の画面は、赤い帯が出ている画面（04）を使います。赤い帯は、iPhone版もAndroid版も最初からオンです。
 
