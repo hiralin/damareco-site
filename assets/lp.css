@@ -116,11 +116,6 @@ p { margin: 0; }
 }
 .phone img { width: 100%; height: 100%; border-radius: 12.6% / 5.9%; object-fit: cover; background: #000; }
 
-/* Reel: the 15 s film under the hero. Native controls, and nothing loads until play. */
-.reel { padding-top: clamp(56px, 9vw, 104px); }
-.reel video { display: block; width: min(100%, 340px); height: auto; aspect-ratio: 9 / 16; margin-inline: auto; border-radius: 24px; background: #000; box-shadow: 0 0 0 1.5px var(--phone-edge), 0 28px 50px -24px rgba(22, 25, 29, .45); }
-@media (min-width: 1200px) { .reel video { width: min(420px, calc(76vh * 9 / 16)); width: min(420px, calc(76svh * 9 / 16)); } }
-
 /* Sections */
 .section { padding-block: clamp(72px, 11vw, 128px); }
 .eyebrow { font-size: 13px; font-weight: 600; letter-spacing: .12em; color: var(--text-2); margin-bottom: 12px; }

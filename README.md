@@ -12,7 +12,6 @@
 | `assets/guide.js`, `assets/vendor/three/` | しくみの節の3Dの案内（three.js）。WebGLやreduced-motionの条件を満たさないときは、HTMLの図と手順のまま |
 | `assets/img/screens/{ja,en}/` | アプリの実画面（6.0.0のApp Store画像と同じキャプチャ。01・03〜06は2026-12-09に7.2.0のストア画像のキャプチャ〔repo `hiralin/damareco` の `DamaRecorder/AppStore/store-20261110/native/`〕へ差し替えた。02（確認画面）と07（履歴）は2026-12-10に、同じ試験 `ScreenshotCaptureUITests` の添付 `richstore__<言語>__02-save`・`03-history` から差し替えた。07は同じ日に、空き不足で早く消す動きをやめた後の main（hiralin/damareco#440）で撮り直した）。360px・720pxのWebP |
 | `assets/img/og-{ja,en}.jpg` | SNSで共有したときの画像（1200×630）。原本は `_og/og.html`（`.nojekyll` があるので公開はされるが、noindex）。画面は `assets/img/screens/` の04と02をそのまま使うので、画面を差し替えたら「OGPの作り直し」の手順で作り直す |
-| `assets/video/one-more-try-{ja,en}.{mp4,webp}` | ヒーローの下の紹介動画「もう一回。」（15.5秒）と、再生前に出す絵。原本（1080×1920）は本人の手元の `tasks/2026-12-22/damareco-reel-one-more-try/out/` で、どのリポジトリにも入っていない。720×1280 へ `ffmpeg -vf scale=720:1280:flags=lanczos -c:v libx264 -preset slow -crf 27 -pix_fmt yuv420p -c:a aac -b:a 96k -movflags +faststart` で書き出した。絵は `cover-{ja,en}.png` を `cwebp -q 82 -resize 720 1280` にかけたもの。音は最初は消してあり、再生の操作はブラウザの標準のまま |
 | `CNAME` | 独自ドメイン。消すと公開先が外れます |
 | `app/sponsor.json`、`app/sponsor/`、`app/cheer/` | iPhone版の保存画面に出すカードの一覧と画像。手では直さず、下の「カードの管理ページ」から変えます。形の決まりは repo `hiralin/damareco` の `docs/plans/2026-12-24-sponsor-card.ja.md` |
 | `_cards/` | カードの管理ページ（https://cards.damareco.com）の原本。Cloudflare で動きます |
