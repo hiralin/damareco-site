@@ -1,5 +1,5 @@
 const $ = (id) => document.getElementById(id);
-const KIND = { sponsor: "協賛広告", cheer: "応援" }, SIZE = 1200, MAX = 2_000_000;
+const KIND = { sponsor: "協賛広告", cheer: "応援", hidden: "非表示" }, LIST = { sponsor: "sponsors", cheer: "cheers", hidden: "hidden" }, SIZE = 1200, MAX = 2_000_000;
 let cards, editing; // cards: サーバーの今の一覧。editing: { kind, index, image, source }
 
 const make = (tag, props, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children); return e; };
@@ -8,7 +8,7 @@ const say = (text, login) => {
   $("message").replaceChildren(text, ...(login ? [" ", make("a", { href: "/login", target: "_blank", textContent: "ログインする" })] : []));
   $("message").hidden = !text; if (text) scrollTo(0, 0);
 };
-const list = (kind) => cards[`${kind}s`];
+const list = (kind) => cards[LIST[kind]];
 const over = (card) => Date.parse(card.until) <= Date.now(), early = (card) => Date.parse(card.from) > Date.now();
 const TIMES = { from: "00:00:00", until: "23:59:59" }; // 初期の時刻。一覧では、これと違うときだけ見せる
 const when = (card, key) => card[key].slice(0, 10).replaceAll("-", "/") + (card[key].slice(11, 19) === TIMES[key] ? "" : " " + card[key].slice(11, 19));
@@ -37,10 +37,13 @@ function draw() {
       ...(card.until ? [`${when(card, "from")} から`, `${when(card, "until")} まで`, early(card) ? "開始前" : over(card) ? "終了" : "掲載中"].map((textContent) => make("span", { textContent })) : []),
       make("div", { className: "buttons" },
         make("button", { textContent: "変更", ariaLabel: `${card.name}を変更`, onclick: () => open(kind, index) }),
-        make("button", { textContent: "削除", ariaLabel: `${card.name}を削除`, className: "danger", onclick: () => remove(kind, index) }))));
-    items.push(make("li", {}, make("button", { className: "add", textContent: "＋ 追加", ariaLabel: `${KIND[kind]}を追加`, onclick: () => open(kind, -1) })));
+        make("button", { textContent: "削除", ariaLabel: `${card.name}を削除`, className: "danger", onclick: () => remove(kind, index) }),
+        ...(kind === "sponsor" ? [] : [make("button", { textContent: kind === "cheer" ? "非表示にする" : "表示する", ariaLabel: `${card.name}を${kind === "cheer" ? "非表示にする" : "表示する"}`,
+          className: "wide", onclick: () => busy(() => move(kind, index)) })]))));
+    if (kind !== "hidden") items.push(make("li", {}, make("button", { className: "add", textContent: "＋ 追加", ariaLabel: `${KIND[kind]}を追加`, onclick: () => open(kind, -1) })));
     $(kind).replaceChildren(...items);
   }
+  $("hidden").parentElement.hidden = !cards.hidden.length;
   show("list");
 }
 
@@ -48,7 +51,8 @@ function open(kind, index) {
   const card = list(kind)[index];
   editing = { kind, index, image: card?.image };
   $("title").textContent = KIND[kind] + (card ? `の「${card.name}」を変更` : "を追加");
-  $("kind").textContent = KIND[kind];
+  $("kind").textContent = kind === "sponsor" ? KIND.sponsor : KIND.cheer;
+  $("publish").textContent = kind === "hidden" ? "保存する" : "公開する";
   $("name").value = card?.name ?? ""; $("link").value = card?.link ?? "";
   for (const id in TIMES) { $(id).value = card?.[id]?.slice(0, 10) ?? ""; $(id + "Time").value = card?.[id]?.slice(11, 19) ?? TIMES[id]; }
   $("period").hidden = kind !== "sponsor";
@@ -88,10 +92,17 @@ async function choose() {
   await square();
 }
 
-async function publish(kind, items) {
-  const next = { version: cards.version, sponsors: cards.sponsors, cheers: cards.cheers, [`${kind}s`]: items };
-  cards = await call("/api/cards", next);
-  draw(); say("公開しました。10分ほどでアプリに届きます。");
+async function publish(kind, changes, text = kind === "hidden" ? "保存しました。" : "公開しました。10分ほどでアプリに届きます。") {
+  const { version, sponsors, cheers, hidden } = cards;
+  cards = await call("/api/cards", { version, sponsors, cheers, hidden, ...changes });
+  draw(); say(text);
+}
+
+// 応援と非表示の間で移す
+async function move(kind, index) {
+  const card = list(kind)[index], to = kind === "cheer" ? "hidden" : "cheer";
+  await publish(to, { [LIST[kind]]: list(kind).toSpliced(index, 1), [LIST[to]]: [...list(to), card] },
+    to === "hidden" ? `「${card.name}」を非表示にしました。10分ほどでアプリに出なくなります。` : undefined);
 }
 
 async function save(event) {
@@ -108,7 +119,7 @@ async function save(event) {
   await busy(async () => {
     if (card.image.startsWith("data:")) card.image = (await call("/api/image", { content: card.image.split(",")[1], encoding: "base64" })).image;
     const items = [...list(kind)]; items.splice(index < 0 ? items.length : index, 1, card);
-    await publish(kind, items);
+    await publish(kind, { [LIST[kind]]: items });
     history.replaceState(null, "", "/");
   });
 }
@@ -117,11 +128,11 @@ async function remove(kind, index) {
   $("question").textContent = `「${list(kind)[index].name}」を削除しますか？`;
   $("ask").returnValue = ""; $("ask").showModal();
   await new Promise((done) => $("ask").addEventListener("close", done, { once: true }));
-  if ($("ask").returnValue === "yes") await busy(() => publish(kind, list(kind).toSpliced(index, 1)));
+  if ($("ask").returnValue === "yes") await busy(() => publish(kind, { [LIST[kind]]: list(kind).toSpliced(index, 1) }));
 }
 
 async function busy(work) {
-  say("公開しています…");
+  say("反映しています…");
   const buttons = [...document.querySelectorAll("button")]; for (const b of buttons) b.disabled = true;
   try { await work(); } catch (error) { say(error.message, error.login); } finally { for (const b of buttons) b.disabled = false; }
 }
