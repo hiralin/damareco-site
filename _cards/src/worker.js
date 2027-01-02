@@ -73,7 +73,7 @@ async function current(token) {
     try { feed = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(content.replace(/\s/g, "")), (c) => c.charCodeAt(0)))); }
     catch { throw new Fail(500, `${FEED} の形が崩れていて読めません。`); }
   }
-  return { head, tree, version, paths: new Set(files.map((f) => f.path)), sponsors: feed.sponsors ?? [], cheers: feed.cheers ?? [] };
+  return { head, tree, version, paths: new Set(files.map((f) => f.path)), sponsors: feed.sponsors ?? [], cheers: feed.cheers ?? [], hidden: feed.hidden ?? [] };
 }
 
 // 掲載の期間（日本時間、秒まで）。アプリは、期間のない協賛広告を出さず、形が崩れると一覧全体を読めない
@@ -87,8 +87,9 @@ function period(input) {
 }
 
 // 新しい一覧と、足す・消す画像を決める。新しい画像は「blob:<GitHub に置いた画像の番号>」で受け取る。
+// hidden は非表示の応援。アプリは sponsors と cheers だけを読むので、ここに移すと出なくなる
 export function change(old, next) {
-  const images = (feed) => [...feed.sponsors, ...feed.cheers].map((c) => c.image);
+  const images = (feed) => [...feed.sponsors, ...feed.cheers, ...feed.hidden].map((c) => c.image);
   const known = new Set(images(old)), entries = [];
   const card = (kind) => (input) => {
     const name = String(input?.name ?? "").trim(), link = String(input?.link ?? "").trim();
@@ -103,8 +104,8 @@ export function change(old, next) {
     entries.push({ path, mode: "100644", type: "blob", sha: blob });
     return { name, image: SITE + path, link: url.href, ...days };
   };
-  if (!Array.isArray(next?.sponsors) || !Array.isArray(next.cheers)) throw new Fail(400, "カードの一覧が読めません。");
-  const feed = { sponsors: next.sponsors.map(card("sponsor")).sort((a, b) => a.from < b.from ? -1 : 1), cheers: next.cheers.map(card("cheer")) };
+  if (![next?.sponsors, next?.cheers, next?.hidden].every(Array.isArray)) throw new Fail(400, "カードの一覧が読めません。");
+  const feed = { sponsors: next.sponsors.map(card("sponsor")).sort((a, b) => a.from < b.from ? -1 : 1), cheers: next.cheers.map(card("cheer")), hidden: next.hidden.map(card("cheer")) };
   feed.sponsors.forEach((sponsor, i, all) => {
     if (i && sponsor.from < all[i - 1].until) throw new Fail(400, `「${all[i - 1].name}」と「${sponsor.name}」の期間が重なっています。`);
   });
@@ -129,8 +130,8 @@ async function save(token, request) {
   return { head: sha, version, ...feed }; // 読み直さない。書けた後に、失敗と見えないように
 }
 
-const shown = ({ head, version, sponsors, cheers }) =>
-  ({ version, sponsors, cheers, preview: `https://raw.githubusercontent.com/${REPO}/${head}/` });
+const shown = ({ head, version, sponsors, cheers, hidden }) =>
+  ({ version, sponsors, cheers, hidden, preview: `https://raw.githubusercontent.com/${REPO}/${head}/` });
 
 async function api(request, url) {
   const token = readCookie(request, "session");
