@@ -1,6 +1,6 @@
 const $ = (id) => document.getElementById(id);
-const KIND = { sponsor: "協賛広告", cheer: "応援", hidden: "非表示" }, LIST = { sponsor: "sponsors", cheer: "cheers", hidden: "hidden" }, SIZE = 1200, MAX = 2_000_000;
-let cards, editing; // cards: サーバーの今の一覧。editing: { kind, index, image, source }
+const KIND = { sponsor: "協賛広告", cheer: "応援", hidden: "非表示" }, LIST = { sponsor: "sponsors", cheer: "cheers", hidden: "hidden" }, SIZE = 1200, MAX = 2_000_000, MAX_VIDEO = 4_000_000;
+let cards, editing; // cards: サーバーの今の一覧。editing: { kind, index, image, source, video }。video は登録済みの URL か、選んだファイル
 
 const make = (tag, props, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children); return e; };
 const show = (id) => { for (const e of document.querySelectorAll("main")) e.hidden = e.id !== id; };
@@ -12,7 +12,7 @@ const list = (kind) => cards[LIST[kind]];
 const over = (card) => Date.parse(card.until) <= Date.now(), early = (card) => Date.parse(card.from) > Date.now();
 const TIMES = { from: "00:00:00", until: "23:59:59" }; // 初期の時刻。一覧では、これと違うときだけ見せる
 const when = (card, key) => card[key].slice(0, 10).replaceAll("-", "/") + (card[key].slice(11, 19) === TIMES[key] ? "" : " " + card[key].slice(11, 19));
-const picture = (url) => url.replace("https://damareco.com/", cards.preview); // 公開を待たずに、今の画像を見せる
+const picture = (url) => url.replace("https://damareco.com/", cards.preview); // 公開を待たずに、今の画像と動画を見せる
 
 async function call(path, body) {
   const response = await fetch(path, body && { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
@@ -33,7 +33,7 @@ function draw() {
   for (const kind in KIND) {
     const items = list(kind).map((card, index) => make("li", {},
       make("img", { src: picture(card.image), alt: "" }), make("b", { textContent: card.name }),
-      make("span", { textContent: card.link.replace("https://", "") }),
+      make("span", { textContent: card.link.replace("https://", "") }), ...(card.video ? [make("span", { textContent: "動画" })] : []),
       ...(card.until ? [`${when(card, "from")} から`, `${when(card, "until")} まで`, early(card) ? "開始前" : over(card) ? "終了" : "掲載中"].map((textContent) => make("span", { textContent })) : []),
       make("div", { className: "buttons" },
         make("button", { textContent: "変更", ariaLabel: `${card.name}を変更`, onclick: () => open(kind, index) }),
@@ -58,6 +58,7 @@ function open(kind, index) {
   $("period").hidden = kind !== "sponsor";
   $("file").value = ""; $("fit").checked = false; $("fitting").hidden = $("small").hidden = true;
   if (card) $("picture").src = picture(card.image); else $("picture").removeAttribute("src");
+  watch(card?.video);
   type(); say(""); show("edit"); scrollTo(0, 0);
   history.pushState(null, "", "#edit"); // スマホの「戻る」で一覧に戻れるように
 }
@@ -92,6 +93,36 @@ async function choose() {
   await square();
 }
 
+// 動画を下見に出す。空なら外す
+function watch(video) {
+  const movie = $("movie");
+  editing.video = video; $("videoFile").value = "";
+  $("moving").hidden = $("unvideo").hidden = !video;
+  URL.revokeObjectURL(movie.src);
+  if (video) movie.src = video instanceof File ? URL.createObjectURL(video) : picture(video); else { movie.removeAttribute("src"); movie.load(); }
+}
+
+async function chooseVideo() {
+  const file = $("videoFile").files[0], target = editing, before = editing.video;
+  if (!file) return;
+  $("videoFile").value = ""; // 直した同じ名前のファイルを、もう一度選べるように
+  if (file.type !== "video/mp4") throw new Error("動画は MP4 にしてください。");
+  if (file.size > MAX_VIDEO) throw new Error("動画は4MBまでにしてください。");
+  const probe = make("video", { preload: "metadata", muted: true, src: URL.createObjectURL(file) });
+  try { await new Promise((done, fail) => { probe.onloadedmetadata = done; probe.onerror = fail; }); } catch { /* 下の videoWidth が 0 のまま */ } finally { URL.revokeObjectURL(probe.src); }
+  if (editing !== target || editing.video !== before) return;
+  if (!probe.videoWidth) throw new Error("この動画は読めません。H.264 の MP4 をお試しください。");
+  if (!(probe.duration <= 15.5)) throw new Error("動画は15秒までにしてください。"); // 15秒ちょうどの動画は、少し長く記録されることがある
+  say(""); watch(file);
+}
+
+const base64 = (file) => new Promise((done, fail) => {
+  const reader = new FileReader();
+  reader.onload = () => done(reader.result.split(",")[1]);
+  reader.onerror = () => fail(new Error("動画を読めませんでした。もう一度選んでください。"));
+  reader.readAsDataURL(file);
+});
+
 async function publish(kind, changes, text = kind === "hidden" ? "保存しました。" : "公開しました。10分ほどでアプリに届きます。") {
   const { version, sponsors, cheers, hidden } = cards;
   cards = await call("/api/cards", { version, sponsors, cheers, hidden, ...changes });
@@ -107,7 +138,7 @@ async function move(kind, index) {
 
 async function save(event) {
   event.preventDefault();
-  const { kind, index } = editing, card = { name: $("name").value.trim(), link: $("link").value.trim(), image: editing.image };
+  const { kind, index } = editing, card = { name: $("name").value.trim(), link: $("link").value.trim(), image: editing.image, video: editing.video };
   if (!card.image) return say("画像を選んでください。");
   if (!card.name) return say("名前を入れてください。");
   if (!/^https:\/\/[^/]+\.[^/]/.test(card.link)) return say("押したときに開くページは、https:// で始まるものを入れてください。");
@@ -118,6 +149,7 @@ async function save(event) {
   }
   await busy(async () => {
     if (card.image.startsWith("data:")) card.image = (await call("/api/image", { content: card.image.split(",")[1], encoding: "base64" })).image;
+    if (card.video instanceof File) card.video = (await call("/api/video", { content: await base64(card.video), encoding: "base64" })).video;
     const items = [...list(kind)]; items.splice(index < 0 ? items.length : index, 1, card);
     await publish(kind, { [LIST[kind]]: items });
     history.replaceState(null, "", "/");
@@ -139,6 +171,7 @@ async function busy(work) {
 
 const attempt = (work) => () => work().catch((error) => say(error.message));
 $("file").onchange = attempt(choose); $("fit").onchange = attempt(square);
+$("videoFile").onchange = attempt(chooseVideo); $("unvideo").onclick = () => watch();
 $("name").oninput = $("link").oninput = type;
 $("edit").querySelector("form").onsubmit = save;
 $("cancel").onclick = () => history.back();

@@ -1,9 +1,10 @@
-// 保存画面のカード（app/sponsor.json と画像）を、GitHub にログインした hiralin だけが書き換えるページ。
+// 保存画面のカード（app/sponsor.json と画像・動画）を、GitHub にログインした hiralin だけが書き換えるページ。
 // 書き込みはログインした人の権限で行う。ほかの人の鍵では、GitHub が書き込みを断る。
 const OWNER = "hiralin", REPO = "hiralin/damareco-site", SITE = "https://damareco.com/", FEED = "app/sponsor.json";
 const CLIENT_ID = "Iv23li1MkzOQ0Y0V5gc1";
 const DIR = { sponsor: "app/sponsor/", cheer: "app/cheer/" };
 const MAX_UPLOAD = 2_800_000; // base64 での長さ。アプリが受け付ける画像は2MBまで
+const MAX_VIDEO_UPLOAD = 5_334_000; // 同じく base64 での長さ。アプリが受け付ける動画は4MB（4,000,000バイト）まで
 
 class Fail extends Error {
   constructor(status, message) { super(message); this.status = status; }
@@ -86,33 +87,38 @@ function period(input) {
   return { from, until };
 }
 
-// 新しい一覧と、足す・消す画像を決める。新しい画像は「blob:<GitHub に置いた画像の番号>」で受け取る。
+// 新しい一覧と、足す・消す画像と動画を決める。新しいものは「blob:<GitHub に置いたファイルの番号>」で受け取る。動画は任意。
 // hidden は非表示の応援。アプリは sponsors と cheers だけを読むので、ここに移すと出なくなる
 export function change(old, next) {
-  const images = (feed) => [...feed.sponsors, ...feed.cheers, ...feed.hidden].map((c) => c.image);
-  const known = new Set(images(old)), entries = [];
+  const files = (feed, keys = ["image", "video"]) => [...feed.sponsors, ...feed.cheers, ...feed.hidden].flatMap((c) => keys.map((key) => c[key])).filter(Boolean);
+  const entries = [];
+  const file = (kind, key, type, value, message) => {
+    const blob = /^blob:([0-9a-f]{40})$/.exec(value)?.[1];
+    if (!blob && !files(old, [key]).includes(value)) throw new Fail(400, message);
+    if (!blob) return value;
+    const path = `${DIR[kind]}${blob.slice(0, 16)}.${type}`;
+    entries.push({ path, mode: "100644", type: "blob", sha: blob });
+    return SITE + path;
+  };
   const card = (kind) => (input) => {
     const name = String(input?.name ?? "").trim(), link = String(input?.link ?? "").trim();
     if (!name || name.length > 60) throw new Fail(400, "名前を60文字までで入れてください。");
     const url = URL.canParse(link) ? new URL(link) : {};
     if (url.protocol !== "https:" || !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(url.hostname)) throw new Fail(400, "押したときに開くページは、https:// で始まるものを入れてください。");
     const days = kind === "sponsor" ? period(input) : {};
-    const blob = /^blob:([0-9a-f]{40})$/.exec(input.image)?.[1];
-    if (!blob && !known.has(input.image)) throw new Fail(400, "画像を選んでください。");
-    if (!blob) return { name, image: input.image, link: url.href, ...days };
-    const path = `${DIR[kind]}${blob.slice(0, 16)}.jpg`;
-    entries.push({ path, mode: "100644", type: "blob", sha: blob });
-    return { name, image: SITE + path, link: url.href, ...days };
+    const image = file(kind, "image", "jpg", input.image, "画像を選んでください。");
+    const video = input.video ? { video: file(kind, "video", "mp4", input.video, "動画を選び直してください。") } : {};
+    return { name, image, ...video, link: url.href, ...days };
   };
   if (![next?.sponsors, next?.cheers, next?.hidden].every(Array.isArray)) throw new Fail(400, "カードの一覧が読めません。");
   const feed = { sponsors: next.sponsors.map(card("sponsor")).sort((a, b) => a.from < b.from ? -1 : 1), cheers: next.cheers.map(card("cheer")), hidden: next.hidden.map(card("cheer")) };
   feed.sponsors.forEach((sponsor, i, all) => {
     if (i && sponsor.from < all[i - 1].until) throw new Fail(400, `「${all[i - 1].name}」と「${sponsor.name}」の期間が重なっています。`);
   });
-  const kept = new Set(images(feed));
-  for (const image of known) {
-    const path = image.startsWith(SITE) ? image.slice(SITE.length) : "";
-    if (!kept.has(image) && /^app\/(sponsor|cheer)\/[\w.-]+$/.test(path) && old.paths.has(path))
+  const kept = new Set(files(feed));
+  for (const url of new Set(files(old))) {
+    const path = url.startsWith(SITE) ? url.slice(SITE.length) : "";
+    if (!kept.has(url) && /^app\/(sponsor|cheer)\/[\w.-]+$/.test(path) && old.paths.has(path))
       entries.push({ path, mode: "100644", type: "blob", sha: null });
   }
   return { feed, entries };
@@ -139,11 +145,13 @@ async function api(request, url) {
   const route = `${request.method} ${url.pathname}`;
   if (route === "GET /api/cards") return json(shown(await current(token)));
   if (request.headers.get("Origin") !== url.origin) throw new Fail(403, "このページから操作してください。");
-  if (route === "POST /api/image") {
-    // 画像はほどかず、そのまま GitHub に渡す（無料枠の計算時間に収めるため）
-    if (!(Number(request.headers.get("Content-Length")) <= MAX_UPLOAD)) throw new Fail(413, "画像が大きすぎます。");
-    return json({ image: `blob:${(await repo(token, "git/blobs", "POST", await request.arrayBuffer())).sha}` });
-  }
+  // 画像と動画はほどかず、そのまま GitHub に渡す（無料枠の計算時間に収めるため）
+  const upload = async (key, max, message) => {
+    if (!(Number(request.headers.get("Content-Length")) <= max)) throw new Fail(413, message);
+    return json({ [key]: `blob:${(await repo(token, "git/blobs", "POST", await request.arrayBuffer())).sha}` });
+  };
+  if (route === "POST /api/image") return upload("image", MAX_UPLOAD, "画像が大きすぎます。");
+  if (route === "POST /api/video") return upload("video", MAX_VIDEO_UPLOAD, "動画が大きすぎます。4MBまでにしてください。");
   if (route === "POST /api/cards") return json(shown(await save(token, request)));
   throw new Fail(404, "見つかりません。");
 }

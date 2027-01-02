@@ -5,4 +5,4 @@
   X-Robots-Tag: noindex
   Referrer-Policy: no-referrer
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
-  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' blob: data: https://raw.githubusercontent.com https://damareco.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' blob: data: https://raw.githubusercontent.com https://damareco.com; media-src blob: https://raw.githubusercontent.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
