@@ -116,9 +116,42 @@ test("協賛広告は、期間が要り、重ならなければ先のものも�
   assert.throws(() => save(now, { ...next, from: "2027-01-31T23:59:58+09:00" }), { status: 400, message: "「S」と「N」の期間が重なっています。" });
 });
 
+test("動画は任意で、足す・保つ・外すができ、外したファイルは消える", () => {
+  const [card] = feed.cheers, save = (from, video, image = card.image) => change(from, { sponsors: feed.sponsors, cheers: [{ ...card, image, video }], hidden: [] });
+  const path = `app/cheer/${"b".repeat(16)}.mp4`, video = SITE + path;
+  const added = save(old(), `blob:${sha("b")}`);
+  assert.deepEqual(added.feed.cheers, [{ ...card, video }]);
+  assert.deepEqual(added.entries, [{ path, mode: "100644", type: "blob", sha: sha("b") }]);
+  for (const none of [undefined, ""]) assert.ok(!("video" in save(old(), none).feed.cheers[0]));
+
+  const now = { ...added.feed, paths: new Set([...old().paths, path]) };
+  assert.deepEqual(save(now, video), { feed: added.feed, entries: [] });
+  const off = save(now, undefined);
+  assert.deepEqual(off.feed.cheers, [card]);
+  assert.deepEqual(off.entries.map((e) => [e.path, e.sha]), [[path, null]]); // 画像は残る
+  assert.deepEqual(save(now, `blob:${sha("c")}`).entries.map((e) => [e.path, e.sha]), [[`app/cheer/${"c".repeat(16)}.mp4`, sha("c")], [path, null]]);
+
+  for (const bad of ["https://evil.example/a.mp4", SITE + "app/cheer/none.mp4", card.image, "blob:1"])
+    assert.throws(() => save(now, bad), { status: 400 }, bad);
+  assert.throws(() => save(now, video, video), { status: 400 }); // 動画を画像としては使えない
+
+  const hide = change(now, { sponsors: feed.sponsors, cheers: [], hidden: added.feed.cheers });
+  assert.deepEqual(hide, { feed: { sponsors: feed.sponsors, cheers: [], hidden: [{ ...card, video }] }, entries: [] });
+});
+
 test("画像は大きすぎなければ、そのまま GitHub に置く", async () => {
   const post = (content) => send("/api/image", { method: "POST", body: { content, encoding: "base64" } });
   assert.deepEqual(await (await post("AAAA")).json(), { image: `blob:${sha("9")}` });
   assert.deepEqual(calls.at(-1), ["POST", "git/blobs", { content: "AAAA", encoding: "base64" }]);
   assert.equal((await post("A".repeat(2_800_000))).status, 413);
+});
+
+test("動画は4MBまで、そのまま GitHub に置く", async () => {
+  const post = (bytes) => send("/api/video", { method: "POST", body: { content: "A".repeat(Math.ceil(bytes / 3) * 4), encoding: "base64" } });
+  assert.deepEqual(await (await post(4_000_000)).json(), { video: `blob:${sha("9")}` });
+  assert.deepEqual(calls.at(-1).slice(0, 2), ["POST", "git/blobs"]);
+  const big = await post(4_001_000);
+  assert.equal(big.status, 413);
+  assert.deepEqual(await big.json(), { error: "動画が大きすぎます。4MBまでにしてください。" });
+  assert.equal((await send("/api/video", { method: "POST", origin: "https://evil.example", body: {} })).status, 403);
 });

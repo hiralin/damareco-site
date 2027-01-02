@@ -13,7 +13,7 @@
 | `assets/img/screens/{ja,en}/` | アプリの実画面（6.0.0のApp Store画像と同じキャプチャ。01・03〜06は2026-12-09に7.2.0のストア画像のキャプチャ〔repo `hiralin/damareco` の `DamaRecorder/AppStore/store-20261110/native/`〕へ差し替えた。02（確認画面）と07（履歴）は2026-12-10に、同じ試験 `ScreenshotCaptureUITests` の添付 `richstore__<言語>__02-save`・`03-history` から差し替えた。07は同じ日に、空き不足で早く消す動きをやめた後の main（hiralin/damareco#440）で撮り直した）。360px・720pxのWebP |
 | `assets/img/og-{ja,en}.jpg` | SNSで共有したときの画像（1200×630）。原本は `_og/og.html`（`.nojekyll` があるので公開はされるが、noindex）。画面は `assets/img/screens/` の04と02をそのまま使うので、画面を差し替えたら「OGPの作り直し」の手順で作り直す |
 | `CNAME` | 独自ドメイン。消すと公開先が外れます |
-| `app/sponsor.json`、`app/sponsor/`、`app/cheer/` | iPhone版の保存画面に出すカードの一覧と画像。手では直さず、下の「カードの管理ページ」から変えます。形の決まりは repo `hiralin/damareco` の `docs/plans/2026-12-24-sponsor-card.ja.md` |
+| `app/sponsor.json`、`app/sponsor/`、`app/cheer/` | iPhone版の保存画面に出すカードの一覧と、画像・動画。手では直さず、下の「カードの管理ページ」から変えます。形の決まりは repo `hiralin/damareco` の `docs/plans/2026-12-24-sponsor-card.ja.md` |
 | `_cards/` | カードの管理ページ（https://cards.damareco.com）の原本。Cloudflare で動きます |
 
 ## 更新の流れ
@@ -28,9 +28,28 @@ LPの文言は、公開中のアプリで成り立つことだけを書きます
 
 投稿や QR からこのサイトへ送るときは、URL に `?from=<印>` を付けます（例: `https://damareco.com/?from=ig-bio`）。`assets/lp.js` が、ストアへのリンクの印をその値に差し替えます。ストアへのリンクか `lp.js` のこの部分を直したら、`node _check/from.js` を流します（`ok` と出れば通っています）。
 
+### 案内ページの数字の出し直し
+
+`sponsor.html` の「どのくらい見られるか」の数字は、repo `hiralin/damareco` の `DamaRecorder/scripts/analytics_read.py`（読み方は `docs/engineering/FIREBASE_READ.ja.md`）で読みます。期間は、終わった日までの4週間と、その前の4週間です。
+
+```sh
+# 保存した回数（eventCount）と端末（totalUsers）。国の割合は --dimensions country
+python3 -B DamaRecorder/scripts/analytics_read.py --event photo_save_requested --start 2026-12-04 --end 2026-12-31 --dimensions eventName --metrics eventCount,totalUsers
+# カードが出た回数・押された回数（協賛は sponsor_card_shown・sponsor_card_opened）
+python3 -B DamaRecorder/scripts/analytics_read.py --start 2026-12-31 --end 2027-01-01 --dimensions eventName --metrics eventCount,totalUsers
+```
+
+「約4,000回」は、4週間の保存した回数に、同じ日の「カードが出た回数 ÷ 保存した回数」を掛けた数です。数字を替えたら、コースの目安（2週間はその半分）も合わせます。
+
 ## カードの管理ページ
 
-https://cards.damareco.com を開き、GitHub でログインすると、保存画面のカードを追加・変更・削除できます（スマホからも同じ）。応援は「非表示にする」で、消さずにアプリに出ないようにできます（一覧の `hidden` に移ります。公開のリポジトリには残ります）。協賛広告には掲載の開始と終了の日時が要ります（日本時間。時刻は何もしなければ、開始日の 00:00:00 から終了日の 23:59:59 まで）。期間が重ならなければ、次の協賛広告も先に登録できます。ただし、このリポジトリも一覧も公開なので、登録した時点で、開始前でも名前と画像は見られます。「公開する」を押すと `main` に直接 commit が積まれ、10分ほどでアプリに届きます。
+https://cards.damareco.com を開き、GitHub でログインすると、保存画面のカードを追加・変更・削除できます（スマホからも同じ）。応援は「非表示にする」で、消さずにアプリに出ないようにできます（一覧の `hidden` に移ります。公開のリポジトリには残ります）。協賛広告には掲載の開始と終了の日時が要ります（日本時間。時刻は何もしなければ、開始日の 00:00:00 から終了日の 23:59:59 まで）。期間が重ならなければ、次の協賛広告も先に登録できます。ただし、このリポジトリも一覧も公開なので、登録した時点で、開始前でも名前と画像・動画は見られます。「公開する」を押すと `main` に直接 commit が積まれ、10分ほどでアプリに届きます。
+
+カードには、画像に加えて動画も登録できます（任意）。動画は、15秒・4MBまでの MP4（H.264、1200×1200、音なし）です。手元の動画は次のコマンドで変換します（`brew install ffmpeg` が要ります）。中央を正方形に切り、15秒より後は切り捨てます。
+
+```sh
+_cards/video.sh 元の動画.mov カード.mp4
+```
 
 - 使えるのは hiralin だけです。書き込みは、ログインした人の GitHub の権限で行います（GitHub App「DAMARECO cards」。入れてあるのはこのリポジトリだけで、権限は Contents の書き込みだけ）。ログインは8時間で切れます。
 - 端末をなくしたときは、GitHub の Settings → Applications → Authorized GitHub Apps で「DAMARECO cards」を取り消します。

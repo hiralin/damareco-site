@@ -50,12 +50,22 @@
         </div>
       </div>
       <figcaption class="hint">アプリでの見え方です。斜線の所は小さい iPhone では切れます。</figcaption>
+      <div id="moving" hidden>
+        <div class="card"><div class="picture"><video id="movie" aria-label="選んだ動画" autoplay muted loop playsinline></video><i></i><i></i></div></div>
+        <p class="hint">動画を出せないときは、上の画像が出ます。</p>
+      </div>
     </figure>
     <div>
       <label class="button" for="file">画像を選ぶ</label>
       <input id="file" type="file" accept="image/*">
       <label id="fitting" hidden><input id="fit" type="checkbox"> 余白を足して、全体を入れる</label>
       <p id="small" class="hint" hidden>画像が小さいので、ぼやけることがあります。1200×1200 より大きいものがおすすめです。</p>
+      <div class="buttons">
+        <input id="videoFile" type="file" accept="video/mp4">
+        <label class="button" for="videoFile">動画を選ぶ（任意）</label>
+        <button type="button" class="danger" id="unvideo">動画を外す</button>
+      </div>
+      <p class="hint">15秒・4MBまでの MP4 を選んでください。</p>
       <label class="field">名前<input id="name" maxlength="60" autocomplete="off"></label>
       <label class="field">押したときに開くページ<input id="link" type="url" inputmode="url" autocomplete="off" placeholder="https://"></label>
       <p><a id="try" target="_blank" rel="noreferrer">開いて確かめる</a></p>
