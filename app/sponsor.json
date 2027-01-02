@@ -50,7 +50,9 @@
       "name": "SummerSalts",
       "image": "https://damareco.com/app/cheer/e7eab5763aa796e5.jpg",
       "link": "https://summersalts.stores.jp/"
-    },
+    }
+  ],
+  "hidden": [
     {
       "name": "MIRAI先生",
       "image": "https://damareco.com/app/cheer/b4b853d8cabbcbe1.jpg",
